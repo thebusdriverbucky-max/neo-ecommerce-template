@@ -320,7 +320,7 @@ const ORDER_DETAIL_INCLUDE = {
 // Checkout bookkeeping that never leaves the server.
 export const INTERNAL_ORDER_FIELDS = { checkoutRequestId: true, requestFingerprint: true, checkoutIpHash: true } as const;
 
-async function runStockReleaseHook(hook: StockReleaseHook | undefined, orderId: string, productIds: string[]) {
+async function runStockReleaseHook(hook: StockReleaseHook | undefined, orderId: string | undefined, productIds: string[]) {
   if (!hook || productIds.length === 0) return;
   try {
     await hook(productIds);
@@ -429,20 +429,83 @@ export async function updateOrderTracking(db: any, input: { orderId: string; tra
   return db.order.findUnique({ where: { id: input.orderId }, omit: INTERNAL_ORDER_FIELDS, include: ORDER_DETAIL_INCLUDE });
 }
 
+/**
+ * Releases any number of expired orders with the same few queries, because a
+ * visitor waits for the result. Orders that another request is working on are
+ * skipped, not waited for.
+ */
+async function releaseExpiredTogether(db: any, orderIds: string[], now: Date): Promise<{ count: number; productIds: string[] }> {
+  return retryOnDeadlock(() => db.$transaction(async (tx: any) => {
+    const orders: { id: string; discountCode: string | null }[] = await tx.$queryRaw`
+      SELECT id, CASE WHEN "discountReleasedAt" IS NULL THEN "discountCode" END AS "discountCode"
+      FROM "Order"
+      WHERE id = ANY(${orderIds}) AND status = 'PENDING' AND "stockReleasedAt" IS NULL
+      FOR UPDATE SKIP LOCKED`;
+    const ids = orders.map((order) => order.id);
+    if (ids.length === 0) return { count: 0, productIds: [] };
+
+    await tx.order.updateMany({
+      where: { id: { in: ids } },
+      data: { status: "CANCELLED", stockReleasedAt: now, reservationExpiredAt: now, checkoutIpHash: null },
+    });
+
+    // Discount codes before products, products by id: see lib/stock-locking.ts.
+    const discounted = orders.filter((order) => order.discountCode);
+    if (discounted.length > 0) {
+      await tx.order.updateMany({ where: { id: { in: discounted.map((order) => order.id) } }, data: { discountReleasedAt: now } });
+    }
+    for (const code of [...new Set(discounted.map((order) => order.discountCode))].sort()) {
+      const uses = discounted.filter((order) => order.discountCode === code).length;
+      await tx.$executeRaw`
+        UPDATE "DiscountCode" SET used = GREATEST(used - ${uses}::int, 0), "updatedAt" = ${now} WHERE code = ${code}`;
+    }
+
+    await tx.$queryRaw`
+      SELECT id FROM "Product"
+      WHERE id IN (SELECT "productId" FROM "OrderItem" WHERE "orderId" = ANY(${ids}))
+      ORDER BY id COLLATE "C" FOR UPDATE`;
+    const products: { id: string }[] = await tx.$queryRaw`
+      UPDATE "Product" SET stock = stock + returned.quantity, "updatedAt" = ${now}
+      FROM (
+        SELECT "productId", SUM(quantity)::int AS quantity FROM "OrderItem" WHERE "orderId" = ANY(${ids}) GROUP BY "productId"
+      ) returned
+      WHERE "Product".id = returned."productId"
+      RETURNING "Product".id`;
+    return { count: ids.length, productIds: products.map((product) => product.id) };
+  }));
+}
+
+// Visitors wait while expired orders are released one by one.
+const MAX_ONE_BY_ONE_MS = 2000;
+
 export async function expirePendingOrders(
   db: any,
   now = new Date(),
   limit = 100,
   options: { onStockReleased?: StockReleaseHook } = {},
 ): Promise<number> {
-  const expired = await db.order.findMany({
+  const expired: { id: string }[] = await db.order.findMany({
     where: { status: "PENDING", reservationExpiresAt: { lte: now }, stockReleasedAt: null },
     select: { id: true },
     take: limit,
     orderBy: { reservationExpiresAt: "asc" },
   });
+  if (expired.length === 0) return 0;
+
+  try {
+    const released = await releaseExpiredTogether(db, expired.map((order) => order.id), now);
+    await runStockReleaseHook(options.onStockReleased, undefined, released.productIds);
+    return released.count;
+  } catch (error) {
+    // One broken order must never block checkout or the catalog, so the
+    // others are released on their own.
+    logger.warn("Expired reservations could not be released together", { name: error instanceof Error ? error.name : undefined });
+  }
+
+  const startedAt = Date.now();
   let count = 0;
   for (const order of expired) {
+    if (Date.now() - startedAt > MAX_ONE_BY_ONE_MS) break;
     try {
       await transitionManualOrder(db, {
         orderId: order.id,
@@ -454,8 +517,8 @@ export async function expirePendingOrders(
       });
       count += 1;
     } catch (error) {
-      // One broken order must never block checkout or the catalog; the next
-      // cleanup retries it. A conflict means another request already acted.
+      // The next cleanup retries it. A conflict means another request already
+      // acted.
       if (!(error instanceof OrderConflictError)) {
         logger.warn("Expired reservation could not be released", {
           orderId: order.id,

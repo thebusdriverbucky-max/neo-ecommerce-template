@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { PrismaClient } from '@prisma/client';
 import { bootstrapStore } from '../lib/bootstrap';
-import { createManualOrder, transitionManualOrder } from '../lib/manual-order';
+import { createManualOrder, expirePendingOrders, transitionManualOrder } from '../lib/manual-order';
 
 const url = new URL(process.env.DATABASE_URL || '');
 if (!['127.0.0.1', 'localhost'].includes(url.hostname) || !/^\/lite_(ci|verification)$/.test(url.pathname)) {
@@ -51,6 +51,18 @@ async function main() {
   ]);
   assert.deepEqual(await sharedStock(), [84, 84, 84, 84]);
 
-  console.log('Real disposable PostgreSQL: bootstrap preservation and IBAN checkout/retry/cancel and simultaneous carts passed.');
+  // Many visitors at once give back the stock of reservations that expired
+  // overnight, while others are buying the same products.
+  const expiring = await Promise.all(Array.from({ length: 40 }, (_, n) => place(200 + n)));
+  await db.order.updateMany({ where: { id: { in: expiring.map((order) => order.orderId) } }, data: { reservationExpiresAt: new Date(Date.now() - 1000) } });
+  assert.deepEqual(await sharedStock(), [44, 44, 44, 44]);
+  await Promise.all([
+    ...Array.from({ length: 10 }, () => expirePendingOrders(db)),
+    ...Array.from({ length: 8 }, (_, n) => place(300 + n)),
+  ]);
+  assert.deepEqual(await sharedStock(), [76, 76, 76, 76]);
+  assert.equal(await db.order.count({ where: { id: { in: expiring.map((order) => order.orderId) }, status: 'CANCELLED', stockReleasedAt: { not: null } } }), 40);
+
+  console.log('Real disposable PostgreSQL: bootstrap preservation, IBAN checkout/retry/cancel, simultaneous carts and expired reservations passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => db.$disconnect());
