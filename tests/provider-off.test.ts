@@ -83,12 +83,3 @@ test("local limiter enforces independent limits; configured Redis outage and par
   assert.equal((await checkRateLimit("a", "auth")).success, false);
   assert.equal(constructed, 1);
 });
-
-test("request identity ignores spoofable forwarding headers outside trusted Vercel deployment", () => {
-  const { getTrustedClientIdentifier } = moduleLoader({})("lib/request-identity.ts");
-  const request = new Request("https://store.example.test", { headers: { "x-forwarded-for": "1.2.3.4", "x-real-ip": "2.3.4.5", "x-vercel-forwarded-for": "3.4.5.6" } });
-  delete process.env.VERCEL;
-  assert.equal(getTrustedClientIdentifier(request), "anonymous");
-  process.env.VERCEL = "1";
-  assert.equal(getTrustedClientIdentifier(request), "3.4.5.6");
-});

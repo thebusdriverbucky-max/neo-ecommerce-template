@@ -125,7 +125,7 @@ test("forgot password never sends a localhost link in production and falls back 
     assert.equal((await POST(request({ email: "owner@example.test" }))).status, 200);
     assert.equal(sent.length, 0);
     assert.equal(updates.length, 0);
-    assert.equal(warnings.length, 1);
+    assert.equal(warnings.filter((message) => message.includes("NEXT_PUBLIC_APP_URL")).length, 1);
 
     (process.env as Record<string, string>).NODE_ENV = "development";
     assert.equal((await POST(request({ email: "owner@example.test" }))).status, 200);

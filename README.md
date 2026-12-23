@@ -98,11 +98,31 @@ The new migration adds missing guest-checkout, bank settings, order lifecycle an
 
 If legacy reviews contain duplicate user/product pairs, migration stops rather than deleting customer reviews. A maintainer must reconcile those records on a backup/copy and resolve the failed migration before retrying. Real shared/production databases are never reset by the test suite.
 
+## Visitor IP address
+
+Registration, sign-in, password reset, the contact form, coupon checks and
+checkout are limited per visitor, and a visitor is recognised by IP address.
+The store reads it from the header your hosting platform writes itself:
+
+| Hosting | What to do |
+| --- | --- |
+| Vercel, Netlify, Coolify | Nothing: detected automatically. |
+| One of them behind the Cloudflare proxy | Nothing: also detected. |
+| Your own server or any other platform | Set `CLIENT_IP_HEADER` to the header in which the proxy in front of the app writes the visitor's address, for example `x-real-ip` for nginx with `proxy_set_header X-Real-IP $remote_addr;`. For `x-forwarded-for` the last address is used. |
+
+Name only a header that your proxy sets on **every** request, and keep the
+app's own port closed to the internet. Otherwise a visitor can write that
+header and pretend to be somebody else.
+
+When the address is unknown the store keeps working, but all visitors share one
+allowance (20 times the normal limit), the cap on unpaid orders per network is
+off, and the server log says `Visitor IP address unknown` once.
+
 ## Optional services
 
 - Google sign-in appears only when its complete configuration is present.
 - Cloudinary upload appears only when cloud and unsigned upload preset are configured. Manual image URLs remain available.
-- Without Upstash, rate limits use bounded per-process memory. Use distributed protection for multi-instance production traffic. Partially configured or unavailable configured Redis fails closed.
+- Without Upstash, every server process counts rate limits in its own memory: exact on a single server, only approximate on serverless hosting such as Vercel or Netlify. Partially configured or unavailable configured Redis fails closed.
 - No Stripe keys, webhooks, card-payment setup or cron secret are needed.
 - `GUEST_ORDER_TOKEN_SECRET` (at least 32 random characters) is required for guest checkout and guest order links; without it only signed-in customers can check out.
 
