@@ -78,6 +78,17 @@ orders, releases stock only for expired or safely abandoned sessions, and
 leaves active Checkout Sessions pending. Never expose the cron secret to the
 browser or call this endpoint without its authorization header.
 
+Outside Vercel nothing calls the job by itself. Let the scheduler of your host,
+or cron on your server, send the same request at least once a day:
+
+```bash
+curl -fsS -m 90 -H "Authorization: Bearer $CRON_SECRET" https://yourdomain.com/api/cron/reconcile-orders
+```
+
+One run checks every unpaid order, newest first, and stops after 45 seconds. If
+the answer says `"finished": false`, the next run continues with the rest. Orders
+counted as `failed` stay unpaid; the server log names them.
+
 The webhook remains the source of truth; cron is a delayed recovery safety net,
 not the normal payment confirmation path.
 
