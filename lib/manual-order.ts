@@ -3,6 +3,7 @@ import { calculateOrderMoney, fromMinorUnits, toMinorUnits } from "./order-money
 import { discountAvailabilityError } from "./discounts";
 import { isCountryEnabled, resolveFreeShippingThreshold } from "./shipping";
 import { logger } from "./logger";
+import { inStockLockOrder, retryOnDeadlock } from "./stock-locking";
 import {
   assertOrderTransition,
   canRestockOnRefund,
@@ -132,7 +133,7 @@ export async function createManualOrder(db: any, input: {
     discountCode: input.discountCode?.trim().toUpperCase() || null,
   });
 
-  const run = async () => db.$transaction(async (tx: any) => {
+  const run = () => retryOnDeadlock<ReturnType<typeof publicOrderResult>>(() => db.$transaction(async (tx: any) => {
     const existing = await tx.order.findUnique({
       where: { checkoutRequestId },
       include: { items: true },
@@ -227,7 +228,7 @@ export async function createManualOrder(db: any, input: {
       if (claimed.count !== 1) throw new OrderConflictError("Discount usage limit has been reached");
     }
 
-    for (const line of lines) {
+    for (const line of inStockLockOrder(lines)) {
       const reserved = await tx.product.updateMany({
         where: { id: line.productId, isArchived: false, stock: { gte: line.quantity } },
         data: { stock: { decrement: line.quantity } },
@@ -265,7 +266,7 @@ export async function createManualOrder(db: any, input: {
       include: { items: true },
     });
     return publicOrderResult(order);
-  });
+  }));
 
   try {
     return await run();
@@ -278,7 +279,7 @@ export async function createManualOrder(db: any, input: {
 }
 
 async function reserveOrderItems(tx: any, items: any[]): Promise<void> {
-  for (const item of items) {
+  for (const item of inStockLockOrder(items)) {
     // A paid order is honoured even if the product was archived meanwhile, as
     // long as the stock is still there.
     const result = await tx.product.updateMany({
@@ -350,7 +351,7 @@ export async function transitionManualOrder(db: any, input: {
   now?: Date;
 }) {
   const now = input.now || new Date();
-  const { order, releasedProductIds } = await db.$transaction(async (tx: any) => {
+  const { order, releasedProductIds } = await retryOnDeadlock<any>(() => db.$transaction(async (tx: any) => {
     const order = await tx.order.findUnique({
       where: { id: input.orderId },
       include: { items: { include: { product: { select: { name: true } } } } },
@@ -368,10 +369,10 @@ export async function transitionManualOrder(db: any, input: {
       throw new OrderConflictError("Only a refund of an order that was not shipped yet can return the items to stock");
     }
     if (isRecovery || isLatePayment) {
-      await reserveOrderItems(tx, order.items);
       if (order.discountCode && order.discountReleasedAt) {
         await reclaimDiscount(tx, order.discountCode, isLatePayment);
       }
+      await reserveOrderItems(tx, order.items);
     }
 
     const release = transitionReleasesStock(current, input.nextStatus, input.restock) && !order.stockReleasedAt;
@@ -405,7 +406,7 @@ export async function transitionManualOrder(db: any, input: {
       });
     }
     if (release) {
-      for (const item of order.items) {
+      for (const item of inStockLockOrder<any>(order.items)) {
         await tx.product.update({ where: { id: item.productId }, data: { stock: { increment: item.quantity } } });
       }
     }
@@ -413,7 +414,7 @@ export async function transitionManualOrder(db: any, input: {
       order: await tx.order.findUnique({ where: { id: order.id }, omit: INTERNAL_ORDER_FIELDS, include: ORDER_DETAIL_INCLUDE }),
       releasedProductIds: release ? order.items.map((item: any) => item.productId) : [],
     };
-  });
+  }));
   await runStockReleaseHook(input.onStockReleased, input.orderId, releasedProductIds);
   return order;
 }

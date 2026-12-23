@@ -37,6 +37,20 @@ async function main() {
   await transitionManualOrder(db, { orderId: first.orderId, nextStatus: 'CANCELLED', adminUserId: 'test-only' });
   assert.equal((await db.product.findUniqueOrThrow({ where: { id: product.id } })).stock, 5);
 
-  console.log('Real disposable PostgreSQL: bootstrap preservation and IBAN checkout/retry/cancel passed.');
+  // Simultaneous carts with the same products in opposite order must not
+  // deadlock, also while other orders are cancelled.
+  const shared = await Promise.all([1, 2, 3, 4].map((n) => db.product.create({ data: { name: `Lock test ${n}`, slug: `locks-${suffix}-${n}`, description: 'Disposable', price: 10, image: 'https://example.test/image.png', images: [], category: 'Test', stock: 100 } })));
+  const place = (n: number) => createManualOrder(db, { ...input, actor: { userId: null, guestEmail: `locks-${suffix}-${n}@example.test` }, idempotencyKey: `locks-${suffix}-${n}`,
+    items: (n % 2 ? shared : [...shared].reverse()).map((item) => ({ productId: item.id, quantity: 1 })) });
+  const sharedStock = async () => (await db.product.findMany({ where: { id: { in: shared.map((item) => item.id) } }, select: { stock: true } })).map((item) => item.stock);
+  const placed = await Promise.all(Array.from({ length: 16 }, (_, n) => place(n)));
+  assert.deepEqual(await sharedStock(), [84, 84, 84, 84]);
+  await Promise.all([
+    ...placed.slice(0, 8).map((order) => transitionManualOrder(db, { orderId: order.orderId, nextStatus: 'CANCELLED', adminUserId: 'test-only' })),
+    ...Array.from({ length: 8 }, (_, n) => place(100 + n)),
+  ]);
+  assert.deepEqual(await sharedStock(), [84, 84, 84, 84]);
+
+  console.log('Real disposable PostgreSQL: bootstrap preservation and IBAN checkout/retry/cancel and simultaneous carts passed.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => db.$disconnect());
