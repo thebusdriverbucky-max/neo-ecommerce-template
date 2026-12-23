@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import { authConfig, isAdminEmail } from "./auth.config";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
@@ -7,12 +7,19 @@ import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { findUserByEmail } from "@/lib/user-lookup";
 import { logger } from "@/lib/logger";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getTrustedClientIdentifier } from "@/lib/request-identity";
 import { z } from "zod";
 
 const loginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(6),
 });
+
+/** The login form tells the customer to wait instead of "Invalid email or password". */
+class TooManySignInAttempts extends CredentialsSignin {
+  code = "too_many_attempts";
+}
 
 type RoleToken = { id?: unknown; role?: unknown; adminRecheck?: unknown } & Record<string, unknown>;
 
@@ -78,8 +85,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "text" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         if (!credentials) return null;
+
+        const limit = await checkRateLimit(getTrustedClientIdentifier(request), "auth");
+        if (!limit.success) throw new TooManySignInAttempts();
 
         const validatedCreds = loginSchema.safeParse(credentials);
         if (!validatedCreds.success) return null;

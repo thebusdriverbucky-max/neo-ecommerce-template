@@ -27,14 +27,16 @@ const user = (overrides: Partial<UserRow>): UserRow => ({
   id: "u1", email: "john@example.com", password: bcrypt.hashSync("password123", 4), name: "John", image: null, role: "CUSTOMER", createdAt: new Date("2024-01-01"), ...overrides,
 });
 
-function loadAuthorize(rows: UserRow[]) {
+function loadAuthorize(rows: UserRow[], allowed = true) {
   const { db, calls } = makeDb(rows);
   let config: any;
   const load = moduleLoader({
     "@/lib/db": { db },
-    "next-auth": { __esModule: true, default: (input: unknown) => ((config = input), { handlers: {}, auth: () => null, signIn: () => null, signOut: () => null }) },
+    "next-auth": { __esModule: true, CredentialsSignin: Error, default: (input: unknown) => ((config = input), { handlers: {}, auth: () => null, signIn: () => null, signOut: () => null }) },
     "next-auth/providers/credentials": { __esModule: true, default: (input: any) => input },
     "next-auth/providers/google": { __esModule: true, default: (input: any) => input },
+    "@/lib/rate-limit": { checkRateLimit: async (visitor: string, type: string) => ({ success: allowed && visitor === "ip" && type === "auth" }) },
+    "@/lib/request-identity": { getTrustedClientIdentifier: () => "ip" },
   });
   load("lib/auth.ts");
   const credentials = config.providers.find((provider: any) => provider.name === "Credentials");
@@ -56,6 +58,13 @@ test("credentials login prefers the exact-case row when legacy data has two rows
   assert.equal((await authorize({ email: "John@Example.com", password: "legacy-pass" }))?.id, "legacy");
   // Typed in yet another case: the oldest case-insensitive match is used.
   assert.equal((await authorize({ email: "JOHN@example.com", password: "legacy-pass" }))?.id, "legacy");
+});
+
+test("sign-in attempts are limited per visitor before the account or password is checked", async () => {
+  const { authorize, calls } = loadAuthorize([user({})], false);
+  // The code lets the login form ask the customer to wait.
+  await assert.rejects(authorize({ email: "john@example.com", password: "password123" }), { code: "too_many_attempts" });
+  assert.deepEqual(calls, []);
 });
 
 function loadRegister(rows: UserRow[], createError?: unknown) {

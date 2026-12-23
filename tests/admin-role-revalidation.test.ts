@@ -7,7 +7,7 @@ function loadJwt(findUnique: (args: any) => Promise<any>) {
   let config: any;
   const load = moduleLoader({
     "@/lib/db": { db: { user: { findUnique: async (args: any) => (queries.push(args), findUnique(args)) } } },
-    "next-auth": { __esModule: true, default: (input: unknown) => ((config = input), { handlers: {}, auth: () => null, signIn: () => null, signOut: () => null }) },
+    "next-auth": { __esModule: true, CredentialsSignin: Error, default: (input: unknown) => ((config = input), { handlers: {}, auth: () => null, signIn: () => null, signOut: () => null }) },
     "next-auth/providers/credentials": { __esModule: true, default: (input: any) => input },
     "next-auth/providers/google": { __esModule: true, default: (input: any) => input },
   });

@@ -44,7 +44,11 @@ export default function LoginContent() {
       });
 
       if (result?.error) {
-        setError("Invalid email or password");
+        setError(
+          result.code === "too_many_attempts"
+            ? "Too many sign-in attempts. Please wait a minute and try again."
+            : "Invalid email or password"
+        );
       } else {
         router.push(callbackUrl);
       }
