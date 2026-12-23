@@ -111,6 +111,11 @@ const nonDeploymentGuards = new Set([
   // Database integration tests only (tests/db); never set on a deployment.
   "TEST_DATABASE_URL",
   "ALLOW_REMOTE_TEST_DATABASE",
+  // Set by the hosting platform or by next.config.js, never by the buyer.
+  "VERCEL",
+  "NETLIFY",
+  "COOLIFY_RESOURCE_UUID",
+  "BUILD_PLATFORM",
 ]);
 for (const name of directRuntimeNames) {
   if (!manifestNames.has(name) && !nonDeploymentGuards.has(name)) {

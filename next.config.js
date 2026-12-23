@@ -2,6 +2,11 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    // Netlify sets NETLIFY only while building, but lib/request-identity.ts
+    // needs to recognise it while serving visitors.
+    BUILD_PLATFORM: process.env.NETLIFY === "true" ? "netlify" : "",
+  },
   experimental: {
     // JSDOM reads assets relative to its installed files. Externalize the
     // whole sanitizer so nested JSDOM versions are not bundled into .next.

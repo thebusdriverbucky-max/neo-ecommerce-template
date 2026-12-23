@@ -5,6 +5,7 @@ import { moduleLoader } from "./helpers/load-module";
 import { createFakeOrdersDb, cuid } from "./helpers/fake-orders-db";
 
 process.env.STRIPE_DEPLOYMENT_ID = "store-test";
+process.env.VERCEL = "1";
 process.env.NEXT_PUBLIC_APP_URL = "https://shop.example.com";
 process.env.GUEST_ORDER_TOKEN_SECRET = "test-guest-secret-test-guest-secret-0123456789";
 

@@ -29,8 +29,8 @@ To set up, run, and deploy this project, please refer to our official guides:
    [https://www.ownyourwebsite.app/docs/env](https://www.ownyourwebsite.app/docs/env) — Information on which environment variables are required and how to obtain them.
 
 4. **Rate Limiting:**
-   See [RATE_LIMITING.md](./RATE_LIMITING.md) for the free Vercel WAF setup and
-   the optional Upstash protection layer.
+   See [RATE_LIMITING.md](./RATE_LIMITING.md) for the built-in limits, the free
+   Vercel WAF setup and the optional Upstash protection layer.
 
 ### Supported toolchain
 
@@ -166,6 +166,26 @@ its host to `lib/image-hosts.json`:
 { "protocol": "https", "hostname": "images.example.com" }
 ```
 
+## Visitor IP address
+
+Registration, sign-in, password reset, the contact form, coupon checks and
+checkout are limited per visitor, and a visitor is recognised by IP address.
+The store reads it from the header your hosting platform writes itself:
+
+| Hosting | What to do |
+| --- | --- |
+| Vercel, Netlify, Coolify | Nothing: detected automatically. |
+| One of them behind the Cloudflare proxy | Nothing: also detected. |
+| Your own server or any other platform | Set `CLIENT_IP_HEADER` to the header in which the proxy in front of the app writes the visitor's address, for example `x-real-ip` for nginx with `proxy_set_header X-Real-IP $remote_addr;`. For `x-forwarded-for` the last address is used. |
+
+Name only a header that your proxy sets on **every** request, and keep the
+app's own port closed to the internet. Otherwise a visitor can write that
+header and pretend to be somebody else.
+
+When the address is unknown the store keeps working, but all visitors share one
+allowance (20 times the normal limit), the cap on unpaid orders per network is
+off, and the server log says `Visitor IP address unknown` once.
+
 ## Contact form
 
 Messages from the storefront contact form are emailed to the store email
@@ -198,4 +218,4 @@ All configuration values (including `LICENSE_KEY`, `LICENSE_PRODUCT`, or any oth
 - **Payments:** Stripe
 - **Styling:** Tailwind CSS
 - **Email:** Resend
-- **Rate Limiting:** Vercel WAF; optional Upstash Redis for advanced limits
+- **Rate Limiting:** built in; Vercel WAF and optional Upstash Redis for exact limits across servers

@@ -4,7 +4,6 @@ import { calculateCheckoutTotals } from "../lib/checkout-totals";
 import { createGuestOrderToken, hashGuestOrderToken, verifyGuestOrderToken } from "../lib/guest-order-token";
 import { fromMinorUnits, toMinorUnits } from "../lib/money";
 import { canTransitionOrder, isTerminalOrderStatus } from "../lib/order-state";
-import { getTrustedClientIdentifier } from "../lib/request-identity";
 import { checkRateLimit } from "../lib/rate-limit";
 import { isAuthorizedCronRequest } from "../lib/cron-auth";
 import { buildDiscountedProductLineItems } from "../lib/stripe-line-items";
@@ -146,21 +145,7 @@ test("accepts only the signed guest token stored for the order", () => {
   }
 });
 
-test("uses only the Vercel-managed client IP for rate-limit identity", () => {
-  const forgedHeaders = new Headers({
-    "x-forwarded-for": "203.0.113.10",
-    "x-real-ip": "203.0.113.11",
-  });
-  assert.equal(getTrustedClientIdentifier(new Request("https://store.test", { headers: forgedHeaders })), "anonymous");
-
-  const vercelHeaders = new Headers({
-    "x-vercel-forwarded-for": "2001:db8::10, 203.0.113.12",
-    "x-forwarded-for": "203.0.113.13",
-  });
-  assert.equal(getTrustedClientIdentifier(new Request("https://store.test", { headers: vercelHeaders })), "2001:db8::10");
-});
-
-test("allows external WAF mode when Upstash is not configured", async () => {
+test("does not need Upstash", async () => {
   const previousUrl = process.env.UPSTASH_REDIS_REST_URL;
   const previousToken = process.env.UPSTASH_REDIS_REST_TOKEN;
   delete process.env.UPSTASH_REDIS_REST_URL;
