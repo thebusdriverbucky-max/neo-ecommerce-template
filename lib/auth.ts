@@ -72,13 +72,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     maxAge: 30 * 24 * 60 * 60,
   },
   providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_ID || "",
-      clientSecret: process.env.GOOGLE_SECRET || "",
+    ...(process.env.GOOGLE_ID?.trim() && process.env.GOOGLE_SECRET?.trim() ? [GoogleProvider({
+      clientId: process.env.GOOGLE_ID.trim(),
+      clientSecret: process.env.GOOGLE_SECRET.trim(),
       // Disabled for security: automatic linking by email allows account
       // takeover if the OAuth provider does not verify the email address.
       allowDangerousEmailAccountLinking: false,
-    }),
+    })] : []),
     CredentialsProvider({
       name: "Credentials",
       credentials: {

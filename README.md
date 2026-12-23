@@ -7,7 +7,7 @@ A modern, production-ready e-commerce platform built with Next.js, Prisma, Strip
 - 🛍️ **Product Catalog** with advanced search, categories, and filters
 - 🛒 **Shopping Cart** with persistent client-side state
 - 💳 **Stripe Payment Integration** with automated webhooks and secure checkout
-- 🔐 **Authentication** (NextAuth with multiple OAuth providers and credentials)
+- 🔐 **Authentication** (NextAuth with email and password, plus optional Google sign-in)
 - 👤 **User Accounts** to track order history and manage profile details
 - 📊 **Admin Dashboard** with real-time analytics, order tracking, and product management
 - 🎨 **Dark Mode Support** and clean Tailwind styling
