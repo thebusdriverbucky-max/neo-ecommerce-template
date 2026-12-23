@@ -129,7 +129,10 @@ export function createFakeOrdersDb(initial: {
       updateMany: async ({ where, data }: Row) => {
         const found = state.products.filter((row) => matches(row, where));
         for (const row of found) {
-          if (data.stock?.decrement) row.stock -= data.stock.decrement;
+          if (data.stock?.decrement) {
+            row.stock -= data.stock.decrement;
+            state.events.push(`reserve:${row.id}`);
+          }
         }
         return { count: found.length };
       },

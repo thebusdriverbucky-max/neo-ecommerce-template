@@ -22,6 +22,7 @@ import { getStoreSettings } from "@/lib/store-settings";
 import { isCountryEnabled, resolveFreeShippingThreshold } from "@/lib/shipping";
 import { isBelowStripeMinimum, stripeMinimumChargeMinor } from "@/lib/stripe-minimums";
 import { discountAvailabilityError } from "@/lib/discounts";
+import { inStockLockOrder } from "@/lib/stock-locking";
 import { createOrderSchema } from "@/lib/validations";
 import { stripe } from "@/lib/stripe";
 import { getStripeDeploymentId } from "@/lib/stripe-payment-integrity";
@@ -477,7 +478,7 @@ export async function createOrderCheckout(request: NextRequest): Promise<NextRes
         },
       });
 
-      for (const item of orderItemsData) {
+      for (const item of inStockLockOrder(orderItemsData)) {
         const updated = await tx.product.updateMany({
           where: { id: item.productId, stock: { gte: item.quantity } },
           data: { stock: { decrement: item.quantity } },

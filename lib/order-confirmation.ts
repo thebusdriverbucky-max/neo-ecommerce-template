@@ -13,6 +13,7 @@ import { sendOrderPlacedEmails, sendPaidCancelledOrderAlert } from "@/lib/email"
 import { notifyLowStock, rearmLowStockAlerts } from "@/lib/inventory-alerts";
 import { logger } from "@/lib/logger";
 import { fromMinorUnits, normalizeCurrency } from "@/lib/money";
+import { inStockLockOrder } from "@/lib/stock-locking";
 import { getStoreSettings } from "@/lib/store-settings";
 import {
   assertCheckoutSessionMatchesOrder,
@@ -52,7 +53,7 @@ type StockClient = Pick<Prisma.TransactionClient, "orderItem" | "product" | "inv
  * in the same transaction so retries never restock twice.
  */
 export async function restockOrderItems(tx: StockClient, orderId: string): Promise<void> {
-  const items = await tx.orderItem.findMany({ where: { orderId } });
+  const items = inStockLockOrder(await tx.orderItem.findMany({ where: { orderId } }));
 
   for (const item of items) {
     await tx.product.update({

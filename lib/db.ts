@@ -2,6 +2,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import { logger } from "@/lib/logger";
+import { isDeadlockError } from "@/lib/stock-locking";
 
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
@@ -21,7 +22,8 @@ globalForPrisma.prisma = db;
 /**
  * Retry helper for Neon cold starts / transient connection errors.
  * Retries Prisma errors P1001 (can't reach DB), P1002 (timed out),
- * P2024 (connection pool timeout) and AccelTimeout-style failures.
+ * P2024 (connection pool timeout), AccelTimeout-style failures and
+ * transactions PostgreSQL cancelled to break a deadlock.
  */
 const RETRYABLE_PRISMA_CODES = new Set(["P1001", "P1002", "P2024"]);
 
@@ -43,6 +45,7 @@ export async function withDbRetry<T>(
       });
       const isRetryable =
         RETRYABLE_PRISMA_CODES.has(error?.code) ||
+        isDeadlockError(error) ||
         /accel|timeout|connect/i.test(String(error?.message ?? ""));
 
       if (!isRetryable || attempt === maxAttempts) {
