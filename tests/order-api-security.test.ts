@@ -243,7 +243,7 @@ test("checkout passes the hashed client, survives email failures and maps the re
   assert.match((await limited.json()).error, /unpaid orders/);
 });
 
-test("admin order list keeps the legacy array and supports server pagination and filters", async () => {
+test("admin order list supports server pagination and filters and never returns the whole history", async () => {
   const queries: any[] = [];
   const load = (role: string) => moduleLoader({
     "@/lib/auth": { auth: async () => ({ user: { id: "u1", role } }) },
@@ -269,7 +269,7 @@ test("admin order list keeps the legacy array and supports server pagination and
   assert.deepEqual(await legacy.json(), [{ id: "o1" }]);
   assert.deepEqual(queries[0].where, { reservationExpiresAt: { not: null } });
   assert.deepEqual(queries[0].omit, INTERNAL_ORDER_FIELDS);
-  assert.equal(queries[0].take, undefined);
+  assert.equal(queries[0].take, 100);
 
   const paged = await get("ADMIN", "?page=2&pageSize=10&status=PENDING&q=%232030");
   assert.deepEqual(await paged.json(), { orders: [{ id: "o1" }], total: 31, page: 2, pageSize: 10 });

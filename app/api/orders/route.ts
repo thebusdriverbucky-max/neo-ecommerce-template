@@ -16,7 +16,7 @@ import {
 import { getTrustedClientIdentifier, hashClientIdentifier } from "@/lib/request-identity";
 import { paymentFallbackMessage } from "@/lib/payment-instructions";
 import { releaseExpiredReservationsSafely } from "@/lib/reservation-cleanup";
-import { parseOrderListQuery } from "@/lib/admin-orders";
+import { MAX_ORDER_PAGE_SIZE, parseOrderListQuery } from "@/lib/admin-orders";
 import { getStoreSettings } from "@/lib/store-settings";
 import { logger } from "@/lib/logger";
 import { z } from "zod";
@@ -97,7 +97,8 @@ export async function POST(request: NextRequest) {
 
 /**
  * GET /api/orders (admin only)
- * Without ?page: the legacy array of all bank-transfer orders, newest first.
+ * Without ?page: an array of the 100 newest bank-transfer orders (a long order
+ * history does not fit into the server's memory).
  * With ?page (and optional pageSize, status, q): { orders, total, page, pageSize }.
  */
 export async function GET(request: NextRequest) {
@@ -122,7 +123,7 @@ export async function GET(request: NextRequest) {
       },
       orderBy: [{ createdAt: "desc" as const }, { id: "desc" as const }],
     };
-    if (!query.paginated) return NextResponse.json(await db.order.findMany(findArgs));
+    if (!query.paginated) return NextResponse.json(await db.order.findMany({ ...findArgs, take: MAX_ORDER_PAGE_SIZE }));
 
     const [orders, total] = await Promise.all([
       db.order.findMany({ ...findArgs, skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
