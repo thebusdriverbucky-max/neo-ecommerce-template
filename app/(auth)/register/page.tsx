@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import Link from "@/components/ui/Link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { SocialLogin } from "@/components/auth/social-login";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -124,37 +125,7 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        <div className="mt-6 relative">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-300 dark:border-gray-700"></div>
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="px-2 bg-white dark:bg-gray-900 text-gray-500">
-              Or continue with
-            </span>
-          </div>
-        </div>
-
-        <div className="mt-6 space-y-2">
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => {
-              /* GitHub OAuth */
-            }}
-          >
-            GitHub
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => {
-              /* Google OAuth */
-            }}
-          >
-            Google
-          </Button>
-        </div>
+        <div className="mt-6"><SocialLogin /></div>
       </div>
     </div>
   );
