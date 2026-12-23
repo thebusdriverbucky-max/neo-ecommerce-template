@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { createOrderCheckout } from "@/lib/create-order-checkout";
-import { parseOrderListQuery } from "@/lib/admin-orders";
+import { MAX_ORDER_PAGE_SIZE, parseOrderListQuery } from "@/lib/admin-orders";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -66,9 +66,10 @@ export async function GET(request: NextRequest) {
       orderBy: [{ createdAt: "desc" as const }, { id: "desc" as const }],
     };
 
-    // Without ?page the legacy array response is kept for older callers.
+    // Without ?page older callers still get an array, but only of the newest
+    // orders: a long order history does not fit into the server's memory.
     if (!query.paginated) {
-      return NextResponse.json(await db.order.findMany(args));
+      return NextResponse.json(await db.order.findMany({ ...args, take: MAX_ORDER_PAGE_SIZE }));
     }
 
     const [total, orders] = await Promise.all([

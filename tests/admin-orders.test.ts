@@ -43,7 +43,7 @@ test("orders GET requires an admin session", async () => {
   }
 });
 
-test("orders GET without page keeps the legacy array response", async () => {
+test("orders GET without page returns an array of the newest orders, never the whole history", async () => {
   const calls: any[] = [];
   const response = await get(ordersRoute("ADMIN", calls));
   assert.equal(response.status, 200);
@@ -51,7 +51,7 @@ test("orders GET without page keeps the legacy array response", async () => {
   assert.ok(Array.isArray(body));
   assert.equal(calls.length, 1);
   assert.equal(calls[0][1].skip, undefined);
-  assert.equal(calls[0][1].take, undefined);
+  assert.equal(calls[0][1].take, 100);
   assert.deepEqual(calls[0][1].orderBy, [{ createdAt: "desc" }, { id: "desc" }]);
 });
 
