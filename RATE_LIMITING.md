@@ -1,11 +1,29 @@
 # Rate limiting
 
-Production deployments must have rate limiting, but Upstash Redis is optional.
-The default setup uses one Vercel WAF rate-limit rule, which fits the Vercel
-Hobby allowance. Upstash can be enabled as a second, more precise protection
-layer.
+The store limits sensitive requests on its own, without any setup:
 
-## Required baseline: Vercel WAF
+| Request | Limit per visitor |
+| --- | --- |
+| Registration and sign-in | 5 per minute |
+| Password reset email | 3 per hour |
+| Setting a new password | 10 per hour |
+| Contact form | 5 per hour |
+| Coupon and discount checks | 15 per hour |
+| Reviews (per account) | 10 per hour |
+| Wishlist (per account) | 100 per hour |
+| Checkout | 50 per minute per account or email, 20 per 10 minutes per IP address |
+
+A visitor over the limit gets HTTP 429 and can try again when the window ends.
+Visitors are told apart by IP address: see "Visitor IP address" in
+[README.md](./README.md) if you do not host on Vercel, Netlify or Coolify.
+
+Without Upstash each server process counts in its own memory. On a single
+server (Coolify, your own VPS) the limits are exact and start again after a
+restart. On serverless hosting such as Vercel several copies of the app run at
+the same time and count separately, so there the limits are only approximate:
+add the WAF rule below, and Upstash when you need exact numbers.
+
+## On Vercel: one WAF rule
 
 Vercel includes one rate-limit rule per Hobby project. Configure it from the
 project dashboard:
@@ -31,39 +49,34 @@ Vercel tracks WAF counters per region. Hobby supports one rate-limit rule, a
 fixed-window algorithm and IP/JA4 counting keys. Check current Vercel plan limits
 and pricing before launch because platform allowances can change.
 
-If the store is deployed somewhere other than Vercel, configure an equivalent
-rate limit in the hosting provider, reverse proxy or CDN.
+On other hosts you can add an equivalent rule in the hosting provider, reverse
+proxy or CDN. It stops floods before they use your server's CPU, which the
+built-in limits cannot do.
 
 ## Built-in cap on unpaid checkouts (no Upstash needed)
 
-Without Upstash the application also caps how many unpaid checkouts a single IP
-address can hold open: at most 5 pending checkouts per 30 minutes. This stops one
-visitor from reserving all of your stock with abandoned carts. Only a keyed hash
-of the client IP is stored, never the address itself, and the cap is applied only
-on Vercel, where the client IP is set by the platform and cannot be spoofed.
-Completed or expired checkouts stop counting. On other hosts, configure an
-equivalent limit in your proxy or CDN.
+The application also caps how many unpaid checkouts a single IP address can hold
+open: at most 5 pending checkouts per 30 minutes. This stops one visitor from
+reserving all of your stock with abandoned carts. Only a keyed hash of the
+client IP is stored, never the address itself. Completed or expired checkouts
+stop counting. The cap needs a known visitor IP address (see README.md).
 
 ## Optional advanced layer: Upstash Redis
 
-Set both variables to enable application-level limits:
+Set both variables to share the counters between all servers:
 
 ```env
 UPSTASH_REDIS_REST_URL=https://...
 UPSTASH_REDIS_REST_TOKEN=...
 ```
 
-Upstash adds separate policies for orders, authentication, password recovery,
-contact requests, coupons, reviews, wishlist and admin APIs. It can count by an
-authenticated user ID or guest email instead of relying only on an IP address,
-uses longer windows and shares counters globally. When Upstash is configured, an
-additional per-IP order limiter applies to checkout creation on top of the
-per-user/guest limits.
+The limits are the same as in the table above. With Upstash they are exact on
+serverless hosting too, and they survive restarts.
 
 Both values must come from the same active Upstash database. If only one value
 is supplied, the production application treats the setup as broken and returns
-HTTP 503 from protected routes. If both values are absent, the application uses
-external/WAF mode and does not attempt to contact Redis.
+HTTP 503 from protected routes. If both values are absent, the application counts
+in memory and does not attempt to contact Redis.
 
 When a configured Upstash service becomes unavailable, Preview and Production
 fail closed with HTTP 503 so an attacker cannot disable the application-level
@@ -71,8 +84,10 @@ protection by causing a Redis outage. Local development remains usable.
 
 ## Recommended production stack
 
-- Small/Hobby store: the required Vercel WAF rule only.
-- Store needing per-user limits or longer windows: Vercel WAF plus Upstash.
+- One server (Coolify, VPS): nothing else is needed; a proxy or CDN rule helps
+  against floods.
+- Vercel or Netlify: the WAF rule (or its equivalent); add Upstash for exact
+  limits.
 - Never expose Redis tokens in `NEXT_PUBLIC_*` variables or browser code.
 - Do not rate-limit Stripe webhooks so tightly that legitimate retries fail.
 - Test HTTP 429 behavior before launch and monitor both firewall and application

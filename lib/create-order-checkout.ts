@@ -263,8 +263,6 @@ export async function createOrderCheckout(request: NextRequest): Promise<NextRes
     const limited = rateLimitResponse(await checkRateLimit(rateLimitKey, "orders"));
     if (limited) return limited;
     if (clientIp !== ANONYMOUS_CLIENT) {
-      // Only enforced with Upstash configured; otherwise checkRateLimit defers
-      // to the external edge limiter.
       const ipLimited = rateLimitResponse(await checkRateLimit(clientIp, "ordersIp"));
       if (ipLimited) return ipLimited;
     }
@@ -313,7 +311,7 @@ export async function createOrderCheckout(request: NextRequest): Promise<NextRes
     }
 
     // Works without Redis: unpaid reservations are counted per hashed client IP
-    // (Vercel only; the identifier is "anonymous" elsewhere and the check is skipped).
+    // (skipped when lib/request-identity.ts does not know the address).
     const checkoutIpHash = hashClientIdentifier(clientIp);
     if (checkoutIpHash) {
       const pendingFromIp = await db.order.count({

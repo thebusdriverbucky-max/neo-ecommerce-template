@@ -14,7 +14,7 @@ const resetPasswordSchema = z.object({
 export async function POST(req: Request) {
   try {
     // Rate limit token guessing attempts
-    const rateLimit = await checkRateLimit(getTrustedClientIdentifier(req), "forgotPassword");
+    const rateLimit = await checkRateLimit(getTrustedClientIdentifier(req), "resetPassword");
     if (!rateLimit.success) {
       return NextResponse.json(
         { message: rateLimit.unavailable ? "Password reset protection is temporarily unavailable" : "Too many requests" },
