@@ -1,30 +1,23 @@
 "use client";
 
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+// Replaces the whole page when the layout itself fails, usually because the
+// database cannot be reached. Next.js loads no stylesheet for it, so the
+// styles are written here.
+export default function GlobalError() {
   return (
-    <html>
-      <body>
-        <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900">
-          <div className="p-8 bg-white dark:bg-gray-800 rounded-lg shadow-md text-center">
-            <h2 className="text-2xl font-bold text-red-600 mb-4">
-              Something went wrong!
-            </h2>
-            <p className="text-gray-600 dark:text-gray-300 mb-6">
-              {error.message || "An unexpected error occurred."}
-            </p>
-            <button
-              onClick={() => reset()}
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
-            >
-              Try again
-            </button>
-          </div>
+    <html lang="en">
+      <body style={{ margin: 0, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f3f4f6", fontFamily: "system-ui, sans-serif" }}>
+        <div style={{ margin: 16, padding: 32, borderRadius: 8, background: "#fff", boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)", textAlign: "center" }}>
+          <h2 style={{ margin: "0 0 16px", fontSize: 24, color: "#dc2626" }}>Something went wrong!</h2>
+          <p style={{ margin: "0 0 24px", color: "#4b5563" }}>
+            The store is temporarily unavailable. Please try again in a minute.
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            style={{ padding: "8px 16px", border: 0, borderRadius: 4, background: "#2563eb", color: "#fff", fontSize: 16, cursor: "pointer" }}
+          >
+            Try again
+          </button>
         </div>
       </body>
     </html>
