@@ -1,6 +1,7 @@
 // app/(shop)/products/[slug]/page.tsx
 
 import { db } from "@/lib/db";
+import { oncePerRequest } from "@/lib/once-per-request";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/shop/product-card";
 import { AddToCartButton } from "@/components/shop/add-to-cart-button";
@@ -11,18 +12,19 @@ import { WishlistButton } from "@/components/ui/WishlistButton";
 import { ProductDescription } from "@/components/shop/ProductDescription";
 import { ProductGallery } from "@/components/shop/ProductGallery";
 
-export const revalidate = 3600;
-
 interface ProductPageProps {
   params: {
     slug: string;
   };
 }
 
+// Shared by the page and its metadata.
+const getProductBySlug = oncePerRequest((slug: string) =>
+  db.product.findUnique({ where: { slug } })
+);
+
 export async function generateMetadata({ params }: ProductPageProps) {
-  const product = await db.product.findUnique({
-    where: { slug: params.slug },
-  });
+  const product = await getProductBySlug(params.slug);
 
   if (!product) {
     return {
@@ -49,9 +51,7 @@ export async function generateMetadata({ params }: ProductPageProps) {
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
-  const product = await db.product.findUnique({
-    where: { slug: params.slug },
-  });
+  const product = await getProductBySlug(params.slug);
 
   if (!product) {
     notFound();
