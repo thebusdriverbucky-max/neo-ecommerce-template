@@ -19,25 +19,41 @@ function yearPattern(year: number): string {
 /**
  * Allocates the next order number for the current UTC year.
  *
- * The counter row is incremented by a single atomic upsert that commits on
+ * The counter row is incremented by a single atomic statement that commits on
  * its own, outside the order transaction. Concurrent checkouts therefore
  * serialize only on this short statement and never receive the same number.
  * A failed checkout leaves a gap, which is acceptable for order numbers.
- *
- * A missing year row is seeded from the highest existing order number of
- * that year, so numbering continues after an upgrade or a year change.
  */
 export async function allocateOrderNumber(client: RawClient, now = new Date()): Promise<string> {
   const year = now.getUTCFullYear();
-  const pattern = yearPattern(year);
-  const rows = await client.$queryRaw<{ value: number }[]>`
+  const [counter] = await client.$queryRaw<{ value: number }[]>`
+    UPDATE "OrderNumberCounter"
+    SET "value" = "value" + 1, "updatedAt" = CURRENT_TIMESTAMP
+    WHERE "year" = ${year}
+    RETURNING "value"
+  `;
+  const sequence = Number((counter ?? await startOrderNumberCounter(client, year))?.value);
+  if (!Number.isSafeInteger(sequence) || sequence < 1) {
+    throw new Error("ORDER_NUMBER_ALLOCATION_FAILED");
+  }
+  return formatOrderNumber(year, sequence);
+}
+
+/**
+ * Creates a missing year row from the highest existing order number of that
+ * year, so numbering continues after an upgrade or a year change. This reads
+ * the whole order history, so it only runs for the first order of a year;
+ * concurrent first orders meet in ON CONFLICT and each get their own number.
+ */
+async function startOrderNumberCounter(client: RawClient, year: number): Promise<{ value: number } | undefined> {
+  const [counter] = await client.$queryRaw<{ value: number }[]>`
     INSERT INTO "OrderNumberCounter" ("year", "value", "updatedAt")
     VALUES (
       ${year},
       COALESCE((
         SELECT MAX(CAST(substring("orderNumber" FROM '-([0-9]{1,9})$') AS INTEGER))
         FROM "Order"
-        WHERE "orderNumber" ~ ${pattern}
+        WHERE "orderNumber" ~ ${yearPattern(year)}
       ), 0) + 1,
       CURRENT_TIMESTAMP
     )
@@ -46,11 +62,7 @@ export async function allocateOrderNumber(client: RawClient, now = new Date()): 
           "updatedAt" = CURRENT_TIMESTAMP
     RETURNING "value"
   `;
-  const sequence = Number(rows[0]?.value);
-  if (!Number.isSafeInteger(sequence) || sequence < 1) {
-    throw new Error("ORDER_NUMBER_ALLOCATION_FAILED");
-  }
-  return formatOrderNumber(year, sequence);
+  return counter;
 }
 
 /**
