@@ -1,5 +1,6 @@
 import type { Prisma, StoreSettings } from "@prisma/client";
 import { db } from "@/lib/db";
+import { oncePerRequest } from "@/lib/once-per-request";
 
 type SettingsReader = {
   storeSettings: {
@@ -17,8 +18,12 @@ export const STORE_SETTINGS_ORDER: Prisma.StoreSettingsOrderByWithRelationInput[
 
 export const DEFAULT_STORE_SETTINGS_ID = "default";
 
+const readStoreSettings = oncePerRequest((client: SettingsReader) =>
+  client.storeSettings.findFirst({ orderBy: STORE_SETTINGS_ORDER })
+);
+
 export function getStoreSettings(client: SettingsReader = db): Promise<StoreSettings | null> {
-  return client.storeSettings.findFirst({ orderBy: STORE_SETTINGS_ORDER });
+  return readStoreSettings(client);
 }
 
 type NamedSettings = Pick<StoreSettings, "storeName"> | null | undefined;
