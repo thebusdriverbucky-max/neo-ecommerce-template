@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { getSession, signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "@/components/ui/Link";
 import { Button } from "@/components/ui/Button";
@@ -50,6 +50,8 @@ export default function LoginContent() {
             : "Invalid email or password"
         );
       } else {
+        // next-auth says nothing to the other open tabs of the store; this does.
+        void getSession();
         router.push(callbackUrl);
       }
     } catch (err) {

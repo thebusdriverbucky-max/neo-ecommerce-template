@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createRequire } from "node:module";
 import * as React from "react";
+import { act, Simulate } from "react-dom/test-utils";
 import { moduleLoader } from "./helpers/load-module";
 
 // Next.js renders pages with a React build that remembers the result of
@@ -84,4 +86,87 @@ test("a product page reads its product once for the page and its metadata", asyn
 
   assert.equal(metadata.title, "Chair");
   assert.equal(reads.product, 1);
+});
+
+test("every page tells the browser who is signed in, so the browser does not ask", async () => {
+  const customer = { user: { id: "u1", name: "Ann", role: "CUSTOMER" }, expires: "2099-01-01T00:00:00.000Z" };
+  const nothing = () => null;
+  for (const session of [null, customer]) {
+    const { db } = databaseWithReadCounts();
+    const SessionProvider = () => null;
+    const { default: RootLayout } = moduleLoader({
+      react: reactDuringOneRequest(),
+      "@/lib/db": { db, default: db },
+      "@/lib/auth": { auth: async () => session },
+      "next/font/google": { Inter: () => ({ className: "inter" }) },
+      "./globals.css": {},
+      "next-auth/react": { SessionProvider },
+      "@/components/layout/navbar": { Navbar: nothing },
+      "@/components/layout/footer": { Footer: nothing },
+      "@/components/layout/CookieBanner": { CookieBanner: nothing },
+      "@/components/providers/settings-provider": { SettingsProvider: nothing },
+    })("app/layout.tsx");
+
+    const find = (element: any): any => element?.type === SessionProvider
+      ? element
+      : [element?.props?.children].flat().map((child) => child && find(child)).find(Boolean);
+    assert.deepEqual(find(await RootLayout({ children: null })).props.session, session);
+  }
+});
+
+test("signing in reaches the other open tabs of the store", async () => {
+  const { JSDOM } = createRequire(import.meta.url)("jsdom");
+  const dom = new JSDOM('<div id="root"></div>', { url: "https://store.example.test/login" });
+  const told: string[] = [];
+  let answer = "";
+  const replaced = {
+    window: dom.window, document: dom.window.document, navigator: dom.window.navigator, IS_REACT_ACT_ENVIRONMENT: true,
+    BroadcastChannel: class {
+      postMessage(message: { event: string }) { told.push(message.event); }
+      addEventListener() {}
+      removeEventListener() {}
+    },
+    fetch: async (url: string) => Response.json(
+      url.endsWith("/providers") ? { credentials: { id: "credentials", type: "credentials" } }
+        : url.endsWith("/csrf") ? { csrfToken: "token" }
+        : url.includes("/callback/") ? { url: `https://store.example.test/${answer}` }
+        : { user: { id: "u1" } }),
+  };
+  const saved = Object.keys(replaced).map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
+  for (const [name, value] of Object.entries(replaced)) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+  const { createRoot } = await import("react-dom/client");
+  const container = dom.window.document.getElementById("root")!;
+  const root = createRoot(container);
+  try {
+    const nothing = () => null;
+    const { default: LoginContent } = moduleLoader({
+      "next-auth/react": await import("next-auth/react"),
+      "next/navigation": { useRouter: () => ({ push() {} }), useSearchParams: () => new URLSearchParams() },
+      "@/components/ui/Link": nothing,
+      "./social-login": { SocialLogin: nothing },
+    })("components/auth/login-content.tsx");
+    await act(async () => { root.render(React.createElement(LoginContent)); });
+    for (const [name, value] of [["email", "ann@example.test"], ["password", "long-password"]]) {
+      const input = container.querySelector(`input[name=${name}]`);
+      input.value = value;
+      await act(async () => { Simulate.change(input); });
+    }
+    const submit = () => act(async () => { Simulate.submit(container.querySelector("form")); await new Promise((done) => setTimeout(done, 50)); });
+
+    answer = "?error=CredentialsSignin&code=credentials";
+    await submit();
+    assert.match(container.textContent, /Invalid email or password/);
+    assert.deepEqual(told, []);
+
+    answer = "";
+    await submit();
+    assert.deepEqual(told, ["session"]);
+  } finally {
+    await act(async () => { root.unmount(); });
+    dom.window.close();
+    for (const [name, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+  }
 });

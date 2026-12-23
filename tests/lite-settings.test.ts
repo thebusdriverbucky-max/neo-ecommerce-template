@@ -250,7 +250,7 @@ test("layout metadata reads ordered settings and never falls back to vendor demo
     "next/font/google": { Inter: () => ({ className: "inter" }) },
     "./globals.css": {},
     "next-auth/react": {}, "next-themes": {}, sonner: {}, "@vercel/analytics/react": {},
-    "@/components/layout/navbar": {}, "@/components/layout/footer": {}, "@/components/layout/CookieBanner": {},
+    "@/lib/auth": {}, "@/components/layout/navbar": {}, "@/components/layout/footer": {}, "@/components/layout/CookieBanner": {},
     "@/components/providers/settings-provider": {},
   });
   try {
