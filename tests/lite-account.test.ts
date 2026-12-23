@@ -20,7 +20,7 @@ test("login finds legacy mixed-case rows and rejects tokens issued before a sess
   const row = { id: "user-1", email: "Legacy@Example.Test", password: "hash", role: "CUSTOMER", name: "Legacy", image: null };
   const lookups: any[] = [];
   const load = moduleLoader({
-    "next-auth": (options: any) => { config = options; return {}; },
+    "next-auth": { __esModule: true, CredentialsSignin: Error, default: (options: any) => { config = options; return {}; } },
     "next-auth/providers/google": (options: any) => ({ id: "google", ...options }),
     "next-auth/providers/credentials": (options: any) => ({ id: "credentials", ...options }),
     "@auth/prisma-adapter": { PrismaAdapter: () => ({}) },

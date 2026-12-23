@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import { authConfig } from "./auth.config";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
@@ -14,6 +14,11 @@ const loginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(6),
 });
+
+/** The login form tells the customer to wait instead of "Invalid email or password". */
+class TooManySignInAttempts extends CredentialsSignin {
+  code = "too_many_attempts";
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -63,7 +68,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!credentials) return null;
 
         const limit = await checkRateLimit(getTrustedClientIdentifier(request), "auth");
-        if (!limit.success) return null;
+        if (!limit.success) throw new TooManySignInAttempts();
 
         const validatedCreds = loginSchema.safeParse(credentials);
         if (!validatedCreds.success) return null;

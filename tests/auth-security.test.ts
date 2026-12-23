@@ -8,7 +8,7 @@ function authHarness() {
   let fail = false;
   let allowed = true;
   const load = moduleLoader({
-    "next-auth": (options: any) => { config = options; return {}; },
+    "next-auth": { __esModule: true, CredentialsSignin: Error, default: (options: any) => { config = options; return {}; } },
     "next-auth/providers/google": (options: any) => ({ id: "google", ...options }),
     "next-auth/providers/credentials": (options: any) => ({ id: "credentials", ...options }),
     "@auth/prisma-adapter": { PrismaAdapter: () => ({}) },
@@ -62,7 +62,8 @@ test("Google sign-in requires a strictly verified email and credentials sign-in 
   const request = new Request("https://store.example.test/login");
   assert.equal((await credentials.authorize({ email: "owner@example.test", password: "password" }, request)).role, "CUSTOMER");
   h.deny();
-  assert.equal(await credentials.authorize({ email: "owner@example.test", password: "password" }, request), null);
+  // The code lets the login form ask the customer to wait.
+  await assert.rejects(credentials.authorize({ email: "owner@example.test", password: "password" }, request), { code: "too_many_attempts" });
 });
 
 test("registration normalizes email and leaves role assignment to ADMIN_EMAIL authentication", async () => {
