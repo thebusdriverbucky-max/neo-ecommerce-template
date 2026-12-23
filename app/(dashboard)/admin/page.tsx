@@ -1,7 +1,7 @@
 // app/(dashboard)/admin/page.tsx
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { Package, ShoppingCart, BarChart3, Ticket } from "lucide-react";
 
 export const dynamic = 'force-dynamic';

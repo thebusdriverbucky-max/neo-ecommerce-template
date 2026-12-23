@@ -4,7 +4,7 @@
 
 import { Product } from "@prisma/client";
 import { StoreImage } from "@/components/ui/StoreImage";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { useCart } from "@/lib/cart-store";
 import { ShoppingCart } from "lucide-react";
 import { formatPrice } from "@/lib/utils";

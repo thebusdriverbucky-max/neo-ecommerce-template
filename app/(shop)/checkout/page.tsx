@@ -3,7 +3,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { useRouter } from "next/navigation";
 import { buildPreviousCheckouts, useCart } from "@/lib/cart-store";
 import { calculateStorefrontTotals } from "@/lib/discounts";

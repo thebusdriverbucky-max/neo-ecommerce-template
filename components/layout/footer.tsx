@@ -2,7 +2,7 @@
 
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { useSettings } from "@/components/providers/settings-provider";
 
 export function Footer() {
