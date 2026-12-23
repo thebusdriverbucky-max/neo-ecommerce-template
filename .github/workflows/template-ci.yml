@@ -53,6 +53,7 @@ jobs:
       - run: npm run manifest:validate
       - run: npm test
       - run: npx tsc --noEmit --incremental false
+      - run: npx eslint app components lib scripts tests --ext .ts,.tsx
       - name: Clean production deployment contract
         run: npm run build
       - name: Bootstrap is repeatable
