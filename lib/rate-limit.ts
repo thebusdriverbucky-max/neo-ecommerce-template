@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { redis } from "./redis";
 import { logger } from "./logger";
+import { ANONYMOUS_CLIENT } from "./request-identity";
 
 export type RateLimitResult = {
   success: boolean;
@@ -10,52 +11,92 @@ export type RateLimitResult = {
   unavailable?: boolean;
 };
 
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+// [requests, window], counted separately for every visitor or account.
 const policies = {
-  reviews: [10, 3600000], forgotPassword: [3, 3600000], resetPassword: [10, 3600000], contact: [5, 3600000],
-  coupons: [15, 3600000], wishlist: [100, 3600000], admin: [100, 60000],
-  orders: [50, 60000], auth: [5, 60000],
+  reviews: [10, HOUR],
+  forgotPassword: [3, HOUR],
+  resetPassword: [10, HOUR],
+  contact: [5, HOUR],
+  coupons: [15, HOUR],
+  wishlist: [100, HOUR],
+  admin: [100, MINUTE],
+  orders: [50, MINUTE],
+  // Registration and sign-in
+  auth: [5, MINUTE],
 } as const;
 export type RateLimitType = keyof typeof policies;
-export const rateLimits: Partial<Record<RateLimitType, Ratelimit>> = {};
-const buckets = new Map<string, { count: number; reset: number }>();
-const MAX_BUCKETS = 10000;
 
-function unavailable(): RateLimitResult {
-  return { success: false, remaining: 0, limit: 0, reset: Date.now() + 60000, unavailable: true };
+// Visitors whose IP address is unknown are counted together. With the normal
+// limits a few of them would lock everybody else out, so the shared allowance
+// is larger: it only stops floods.
+const SHARED_ALLOWANCE = 20;
+
+const MAX_LOCAL_COUNTERS = 10_000;
+type LocalCounter = { count: number; reset: number };
+const localCounters = new Map<RateLimitType, Map<string, LocalCounter>>();
+const upstashLimiters = new Map<string, Ratelimit>();
+
+function unavailable(type: RateLimitType, reason: string, code?: string): RateLimitResult {
+  logger.error(reason, { type, code });
+  return { success: false, remaining: 0, limit: 0, reset: Date.now() + MINUTE, unavailable: true };
+}
+
+/**
+ * Used without Upstash. The counters live in the memory of one server process:
+ * exact on a single server, only approximate on serverless hosting.
+ */
+function countLocally(key: string, type: RateLimitType, limit: number, duration: number): RateLimitResult {
+  const now = Date.now();
+  const counters = localCounters.get(type) ?? new Map<string, LocalCounter>();
+  localCounters.set(type, counters);
+
+  let counter = counters.get(key);
+  if (!counter || counter.reset <= now) {
+    counters.delete(key);
+    // All windows of one policy are equally long, so the oldest entry expires
+    // first. When the map is full a new visitor replaces the oldest one.
+    for (const [oldest, { reset }] of counters) {
+      if (reset > now && counters.size < MAX_LOCAL_COUNTERS) break;
+      counters.delete(oldest);
+    }
+    counter = { count: 0, reset: now + duration };
+    counters.set(key, counter);
+  }
+
+  const success = counter.count < limit;
+  if (success) counter.count++;
+  return { success, remaining: limit - counter.count, limit, reset: counter.reset };
 }
 
 export async function checkRateLimit(identifier: string, type: RateLimitType): Promise<RateLimitResult> {
   const policy = policies[type];
-  if (!policy) return unavailable();
-  const [limit, duration] = policy;
+  if (!policy) return unavailable(type, "Unknown rate limit");
+  const [perVisitor, duration] = policy;
+  const limit = identifier === ANONYMOUS_CLIENT ? perVisitor * SHARED_ALLOWANCE : perVisitor;
+
   const hasUrl = Boolean(process.env.UPSTASH_REDIS_REST_URL?.trim());
   const hasToken = Boolean(process.env.UPSTASH_REDIS_REST_TOKEN?.trim());
-  if (hasUrl || hasToken) {
-    if (!hasUrl || !hasToken || !redis) return unavailable();
-    try {
-      const limiter = rateLimits[type] ??= new Ratelimit({
-        redis, limiter: Ratelimit.slidingWindow(limit, duration === 60000 ? "1 m" : "1 h"),
-        analytics: false, prefix: `e-commerce:@upstash/ratelimit/${type}`,
-      });
-      return await limiter.limit(identifier);
-    } catch {
-      logger.error("Rate limiter unavailable", { type });
-      return unavailable();
-    }
-  }
+  if (!hasUrl && !hasToken) return countLocally(identifier.slice(0, 256), type, limit, duration);
 
-  // Optional-provider fallback is per-process, not a distributed abuse guarantee.
-  // Multi-instance deployments should use Upstash or an external edge limiter.
-  const now = Date.now();
-  for (const [key, bucket] of buckets) if (bucket.reset <= now) buckets.delete(key);
-  const key = `${type}:${identifier.slice(0, 256)}`;
-  let bucket = buckets.get(key);
-  if (!bucket) {
-    if (buckets.size >= MAX_BUCKETS) return unavailable();
-    bucket = { count: 0, reset: now + duration };
-    buckets.set(key, bucket);
+  if (!hasUrl || !hasToken || !redis) return unavailable(type, "Rate limiter configuration is incomplete");
+
+  try {
+    const name = `${type}:${limit}`;
+    let limiter = upstashLimiters.get(name);
+    if (!limiter) {
+      limiter = new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(limit, `${duration} ms`),
+        analytics: false,
+        prefix: `e-commerce:@upstash/ratelimit/${type}`,
+      });
+      upstashLimiters.set(name, limiter);
+    }
+    return await limiter.limit(identifier);
+  } catch (error: any) {
+    return unavailable(type, "Rate limiter unavailable", error?.code);
   }
-  const success = bucket.count < limit;
-  if (success) bucket.count++;
-  return { success, remaining: Math.max(0, limit - bucket.count), limit, reset: bucket.reset };
 }
