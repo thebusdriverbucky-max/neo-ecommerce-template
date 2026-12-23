@@ -12,6 +12,10 @@ export function isAdminEmail(email: string | null | undefined): boolean {
 }
 
 export const authConfig = {
+  // Auth.js trusts the host by itself only on Vercel and Cloudflare Pages. This
+  // makes sign-in work on Netlify, Coolify and any other host with no extra
+  // variable. Auth URLs still come from NEXTAUTH_URL, not the Host header.
+  trustHost: true,
   pages: {
     signIn: "/login",
     error: "/login?error=true",
