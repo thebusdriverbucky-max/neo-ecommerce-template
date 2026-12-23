@@ -10,6 +10,7 @@ import { Footer } from "@/components/layout/footer";
 import { Toaster } from "sonner";
 import { CookieBanner } from "@/components/layout/CookieBanner";
 import { Analytics } from "@vercel/analytics/react";
+import { auth } from "@/lib/auth";
 import { db as prisma } from "@/lib/db";
 import { getStoreSettings } from "@/lib/store-settings";
 import { SettingsProvider } from "@/components/providers/settings-provider";
@@ -62,13 +63,14 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const settings = await getStoreSettings(prisma);
+  const [settings, session] = await Promise.all([getStoreSettings(prisma), auth()]);
   const siteLang = settings?.siteLang || "en";
 
   return (
     <html lang={siteLang} suppressHydrationWarning>
       <body className={inter.className}>
-        <SessionProvider>
+        {/* Without the session here every page view makes the browser ask for it twice. */}
+        <SessionProvider session={session}>
           <SettingsProvider initialSettings={settings as unknown as StoreSettingsData}>
             <ThemeProvider attribute="class" defaultTheme="light" forcedTheme="light" enableSystem={false}>
               <div className="flex flex-col min-h-screen">
