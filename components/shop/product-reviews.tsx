@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,6 +9,7 @@ import { Star, User, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
+import { StoreImage } from "@/components/ui/StoreImage";
 
 const reviewSchema = z.object({
   rating: z.number().min(1, "Please select a rating").max(5),
@@ -52,7 +53,7 @@ export const ProductReviews = ({ productId, readOnly = false }: ProductReviewsPr
     },
   });
 
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
     try {
       const res = await fetch(`/api/products/${productId}/reviews`);
       if (!res.ok) throw new Error("Failed to fetch reviews");
@@ -63,11 +64,11 @@ export const ProductReviews = ({ productId, readOnly = false }: ProductReviewsPr
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [productId]);
 
   useEffect(() => {
     fetchReviews();
-  }, [productId]);
+  }, [fetchReviews]);
 
   const onSubmit = async (data: ReviewFormValues) => {
     if (!session) {
@@ -202,7 +203,13 @@ export const ProductReviews = ({ productId, readOnly = false }: ProductReviewsPr
               <div className="flex items-center gap-2 mb-2">
                 <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center overflow-hidden">
                   {review.user.image ? (
-                    <img src={review.user.image} alt={review.user.name || "User"} className="w-full h-full object-cover" />
+                    <StoreImage
+                      src={review.user.image}
+                      alt={review.user.name || "User"}
+                      width={32}
+                      height={32}
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <User className="w-5 h-5 text-gray-500" />
                   )}
