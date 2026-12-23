@@ -14,6 +14,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useWishlist } from "@/lib/wishlist-store";
 import { useSettings } from "@/components/providers/settings-provider";
 
+// The columns of ProductGrid. Without this the browser asks for a photo as wide
+// as the whole screen, which takes the server many times longer to prepare.
+const CARD_PHOTO_SIZES = "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
+
 interface ProductCardProps {
   product: Product;
 }
@@ -54,6 +58,7 @@ export function ProductCard({ product }: ProductCardProps) {
               src={product.image}
               alt={product.name}
               fill
+              sizes={CARD_PHOTO_SIZES}
               className="object-cover"
             />
           ) : (
@@ -61,6 +66,7 @@ export function ProductCard({ product }: ProductCardProps) {
               src={product.image}
               alt={product.name}
               fill
+              sizes={CARD_PHOTO_SIZES}
               className="object-cover"
             />
           )}
