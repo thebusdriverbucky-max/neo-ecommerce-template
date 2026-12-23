@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     // Only the store owner is notified. The submitter is never emailed
     // automatically: an auto-reply to an arbitrary address would let anyone
     // send mail from the store's domain. The owner replies via Reply-To.
-    await sendEmail({
+    const delivered = await sendEmail({
       to: adminEmail,
       replyTo: email,
       subject: headerText(`New Contact: ${subject}`),
@@ -57,6 +57,9 @@ export async function POST(request: NextRequest) {
         storeName: storeDisplayName(settings),
       }),
     });
+    if (!delivered) {
+      return NextResponse.json({ error: "Could not deliver your message. Please try again later." }, { status: 503 });
+    }
 
     return NextResponse.json(
       { success: true, message: "Message sent successfully" },

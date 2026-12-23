@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Resend } from "resend";
 import { getAppBaseUrl } from "@/lib/app-url";
 export { getAppBaseUrl } from "@/lib/app-url";
@@ -50,6 +51,41 @@ type EmailPayload = {
   replyTo?: string;
 };
 
+// Resend accepts about 10 emails per second and refuses the rest, so a refused
+// email is worth another try. A customer may be waiting for the page: give up
+// after a few seconds.
+const RETRY_DELAYS_MS = [1000, 2000];
+const ATTEMPT_TIMEOUT_MS = 5000;
+const TEMPORARY_ERRORS = new Set([
+  "rate_limit_exceeded",
+  "concurrent_idempotent_requests",
+  "application_error",
+  "internal_server_error",
+]);
+
+type ResendResult = {
+  data: { id: string } | null;
+  error: { name: string; message: string } | null;
+};
+
+async function sendWithRetries(send: (idempotencyKey: string) => Promise<ResendResult>): Promise<ResendResult> {
+  // The same key on every attempt: Resend never delivers one email twice.
+  const idempotencyKey = randomUUID();
+  for (let attempt = 0; ; attempt += 1) {
+    let timer: NodeJS.Timeout | undefined;
+    const noAnswer = new Promise<ResendResult>((resolve) => {
+      timer = setTimeout(
+        () => resolve({ data: null, error: { name: "timeout", message: "Resend did not answer in time" } }),
+        ATTEMPT_TIMEOUT_MS,
+      );
+    });
+    const result = await Promise.race([send(idempotencyKey), noAnswer]).finally(() => clearTimeout(timer));
+    const delay = RETRY_DELAYS_MS[attempt];
+    if (!result.error || !TEMPORARY_ERRORS.has(result.error.name) || delay === undefined) return result;
+    await new Promise((resolve) => setTimeout(resolve, delay + Math.random() * 500));
+  }
+}
+
 export const sendEmail = async (data: EmailPayload) => {
   const apiKey = process.env.RESEND_API_KEY;
 
@@ -60,6 +96,7 @@ export const sendEmail = async (data: EmailPayload) => {
       console.warn(
         `RESEND_API_KEY not set. Email not sent (subject: ${headerText(data.subject)}).`,
       );
+      return null;
     } else {
       console.log("⚠️ RESEND_API_KEY not set. Logging email to console.");
       console.log("📧 [MOCK EMAIL] To:", data.to);
@@ -72,13 +109,13 @@ export const sendEmail = async (data: EmailPayload) => {
 
   try {
     const resend = getResendClient(apiKey);
-    const { data: emailData, error } = await resend.emails.send({
+    const { data: emailData, error } = await sendWithRetries((idempotencyKey) => resend.emails.send({
       from: EMAIL_FROM,
       to: data.to,
       subject: headerText(data.subject),
       html: data.html,
       ...(data.replyTo ? { replyTo: data.replyTo } : {}),
-    });
+    }, { idempotencyKey }));
 
     if (error) {
       console.error("❌ Error sending email:", error);
@@ -139,6 +176,17 @@ export type OrderStatusEmailDetails = Pick<
   "id" | "orderNumber" | "status" | "trackingNumber" | "userId" | "guestAccessTokenExpiresAt"
 >;
 
+/** Order emails never fail the order, but a lost one is named in the log. */
+async function deliverOrderEmail(orderId: string, email: string, build: () => EmailPayload): Promise<void> {
+  try {
+    if (await sendEmail(build())) return;
+    if (!process.env.RESEND_API_KEY?.trim()) return;
+  } catch {
+    // Building the message failed; the log entry below is all that is left.
+  }
+  logger.error("Order email was not sent", { orderId, email });
+}
+
 /** Customer confirmation + admin "new order" notification for a paid order. */
 export async function sendOrderPlacedEmails(
   order: OrderEmailDetails,
@@ -148,40 +196,30 @@ export async function sendOrderPlacedEmails(
   const view = buildOrderEmailView(order);
   const customerEmail = order.user?.email ?? order.guestEmail ?? null;
 
-  if (customerEmail) {
-    try {
-      await sendEmail({
-        to: customerEmail,
-        subject: `Order Confirmation ${view.orderNumber}`,
-        html: getOrderConfirmationEmailHtml({
-          order: view,
-          storeName,
-          supportEmail: storeSupportEmail(settings),
-          orderUrl: orderLink(order),
-        }),
-      });
-    } catch {
-      logger.error("Failed to send order confirmation email", { orderId: order.id });
-    }
-  }
-
   const adminEmail = adminNotificationEmail(settings);
   if (!adminEmail) {
     logger.warn("No store email or ADMIN_EMAIL configured; new order notification skipped", {
       orderId: order.id,
     });
-    return;
   }
 
-  try {
-    await sendEmail({
+  await Promise.all([
+    customerEmail && deliverOrderEmail(order.id, "customer confirmation", () => ({
+      to: customerEmail,
+      subject: `Order Confirmation ${view.orderNumber}`,
+      html: getOrderConfirmationEmailHtml({
+        order: view,
+        storeName,
+        supportEmail: storeSupportEmail(settings),
+        orderUrl: orderLink(order),
+      }),
+    })),
+    adminEmail && deliverOrderEmail(order.id, "new order notification", () => ({
       to: adminEmail,
       subject: `New Order Received! ${view.orderNumber}`,
       html: getNewOrderNotificationEmailHtml({ order: view, storeName, customerEmail }),
-    });
-  } catch {
-    logger.error("Failed to send new order notification", { orderId: order.id });
-  }
+    })),
+  ]);
 }
 
 export async function sendOrderStatusEmail(
@@ -189,19 +227,20 @@ export async function sendOrderStatusEmail(
   order: OrderStatusEmailDetails,
   settings: StoreSettings | null,
 ): Promise<void> {
-  const orderNumber = displayOrderNumber(order);
-
-  await sendEmail({
-    to,
-    subject: `Order Status Update ${orderNumber}`,
-    html: getOrderStatusUpdateEmailHtml({
-      orderNumber,
-      status: order.status,
-      trackingNumber: order.trackingNumber,
-      storeName: storeDisplayName(settings),
-      supportEmail: storeSupportEmail(settings),
-      orderUrl: orderLink(order),
-    }),
+  await deliverOrderEmail(order.id, "status update", () => {
+    const orderNumber = displayOrderNumber(order);
+    return {
+      to,
+      subject: `Order Status Update ${orderNumber}`,
+      html: getOrderStatusUpdateEmailHtml({
+        orderNumber,
+        status: order.status,
+        trackingNumber: order.trackingNumber,
+        storeName: storeDisplayName(settings),
+        supportEmail: storeSupportEmail(settings),
+        orderUrl: orderLink(order),
+      }),
+    };
   });
 }
 

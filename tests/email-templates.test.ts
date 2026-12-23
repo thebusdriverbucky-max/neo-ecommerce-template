@@ -234,7 +234,8 @@ test("sendEmail without an API key in production logs only a warning with the su
   console.error = capture;
   try {
     await withEnv({ RESEND_API_KEY: undefined, NODE_ENV: "production" }, async () => {
-      await email.sendEmail({ to: "victim@example.com", subject: "Password Reset Request", html: "<a href='https://shop/reset?token=SECRET'>x</a>" });
+      const result = await email.sendEmail({ to: "victim@example.com", subject: "Password Reset Request", html: "<a href='https://shop/reset?token=SECRET'>x</a>" });
+      assert.equal(result, null, "an email that was not sent is not reported as sent");
     });
   } finally {
     Object.assign(console, originals);
