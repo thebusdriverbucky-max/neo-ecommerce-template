@@ -56,7 +56,7 @@ A transfer can still arrive later. Open the order and press **Confirm late payme
 
 ### Emails
 
-Order placed, payment confirmed, shipped, delivered, cancelled and refunded emails are sent after the change is saved (automatic expiry sends none). Provider failures are logged and never undo an order, and there is no retry queue, so the admin order and the customer's order link are the source of truth.
+Order placed, payment confirmed, shipped, delivered, cancelled and refunded emails are sent after the change is saved (automatic expiry sends none). When the provider is busy the store tries again for a few seconds. An email that still cannot be sent never undoes an order: the log says `Order email was not sent` with the order id, and nothing sends it later. The admin order and the customer's order link are the source of truth.
 
 ## Store settings
 
