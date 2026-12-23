@@ -2,6 +2,13 @@
   "extends": "next/core-web-vitals",
   "rules": {
     "react/no-unescaped-entities": "off",
-    "@next/next/no-img-element": "warn"
-  }
+    "@next/next/no-img-element": "warn",
+    "no-restricted-imports": [
+      "error",
+      { "paths": [{ "name": "next/link", "message": "Use @/components/ui/Link, which does not prefetch in the background." }] }
+    ]
+  },
+  "overrides": [
+    { "files": ["components/ui/Link.tsx"], "rules": { "no-restricted-imports": "off" } }
+  ]
 }

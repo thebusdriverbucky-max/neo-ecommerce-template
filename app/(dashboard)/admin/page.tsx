@@ -1,7 +1,7 @@
 // app/(dashboard)/admin/page.tsx
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { Package, ShoppingCart, Ticket, AlertTriangle, Eye, Clock } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatPrice } from "@/lib/utils";

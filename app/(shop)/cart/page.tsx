@@ -5,7 +5,7 @@
 import { useCart } from "@/lib/cart-store";
 import { CartItem } from "@/components/shop/cart-item";
 import { CartSummary } from "@/components/shop/cart-summary";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { useState, useEffect } from "react";
 
 export default function CartPage() {

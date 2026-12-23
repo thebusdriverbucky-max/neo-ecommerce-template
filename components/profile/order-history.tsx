@@ -2,7 +2,7 @@
 
 import { Order } from "@prisma/client";
 import { formatPrice } from "@/lib/utils";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 

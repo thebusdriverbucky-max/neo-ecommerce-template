@@ -1,6 +1,6 @@
 // File: components/home/cta.tsx
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 interface CTAProps {
   title?: string;
