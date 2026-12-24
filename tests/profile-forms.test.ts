@@ -88,3 +88,21 @@ test("the profile form leaves a redirect to Next.js and explains a lost connecti
   assert.equal(await run("form", "onSubmit"), null);
   assert.match(container.querySelector(".text-red-700")!.textContent!, /Could not save your changes\. Check your connection/);
 });
+
+test("the customer reads why a change was refused", async (t) => {
+  const { updateProfile } = moduleLoader({
+    "@/lib/auth": { auth: async () => ({ user: { id: "u1" } }), signOut: async () => assert.fail("nothing was changed") },
+    "@/lib/db": { db: { user: { findUnique: async () => ({ id: "u1", password: "stored-hash" }), update: async () => assert.fail("nothing is written") } } },
+    bcryptjs: { compare: async () => false },
+    "next/cache": { revalidatePath() {} },
+  })("app/profile/actions.ts");
+  const { container, run } = await show(t, "components/profile/profile-form", "ProfileForm", { user: customer }, {
+    "@/app/profile/actions": {
+      // Next.js replaces the message of an error that leaves an action in production.
+      updateProfile: async () => updateProfile({ name: "Ann", currentPassword: "mistyped", newPassword: "new-password-1" })
+        .catch(() => { throw new Error("An error occurred in the Server Components render."); }),
+    },
+  });
+  assert.equal(await run("form", "onSubmit"), null);
+  assert.equal(container.querySelector(".text-red-700")!.textContent, "Invalid current password");
+});

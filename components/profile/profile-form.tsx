@@ -39,11 +39,15 @@ export function ProfileForm({ user }: ProfileFormProps) {
     }
 
     try {
-      await updateProfile({
+      const result = await updateProfile({
         name: formData.name,
         currentPassword: formData.currentPassword || undefined,
         newPassword: formData.newPassword || undefined,
       });
+      if (!result.success) {
+        setMessage({ type: "error", text: result.error });
+        return;
+      }
       setMessage({ type: "success", text: "Profile updated successfully" });
       setFormData((prev) => ({
         ...prev,

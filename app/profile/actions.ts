@@ -25,19 +25,27 @@ const profileSchema = z.object({
   ),
 });
 
+export type UpdateProfileResult = { success: true } | { success: false; error: string };
+
+// Refusals the customer should read are returned, not thrown: Next.js hides the
+// message of a thrown server action error in production builds.
+function refuse(error: string): UpdateProfileResult {
+  return { success: false, error };
+}
+
 export async function updateProfile(data: {
   name?: string;
   currentPassword?: string;
   newPassword?: string;
-}) {
+}): Promise<UpdateProfileResult> {
   const session = await auth();
   if (!session?.user) {
-    throw new Error("Unauthorized");
+    return refuse("Your session has ended. Please sign in again.");
   }
 
   const parsed = profileSchema.safeParse(data ?? {});
   if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? "Invalid profile data");
+    return refuse(parsed.error.issues[0]?.message ?? "Invalid profile data");
   }
   const { name, currentPassword, newPassword } = parsed.data;
 
@@ -46,7 +54,7 @@ export async function updateProfile(data: {
   });
 
   if (!user) {
-    throw new Error("User not found");
+    return refuse("Your session has ended. Please sign in again.");
   }
 
   const updateData: { name?: string; password?: string; sessionVersion?: { increment: number } } = {};
@@ -57,16 +65,16 @@ export async function updateProfile(data: {
 
   if (newPassword) {
     if (!currentPassword) {
-      throw new Error("Current password is required to set a new password");
+      return refuse("Current password is required to set a new password");
     }
 
     if (!user.password) {
-      throw new Error("Cannot change password for OAuth users");
+      return refuse("This account signs in with Google and has no password to change");
     }
 
     const isValid = await bcrypt.compare(currentPassword, user.password);
     if (!isValid) {
-      throw new Error("Invalid current password");
+      return refuse("Invalid current password");
     }
 
     updateData.password = await bcrypt.hash(newPassword, 10);

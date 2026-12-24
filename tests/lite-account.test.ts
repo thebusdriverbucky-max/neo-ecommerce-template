@@ -187,10 +187,11 @@ function profileHarness(options: { role?: string; password?: string | null } = {
 
 test("profile validates input, bumps the session version on password change and signs the session out", async () => {
   const h = profileHarness();
-  await assert.rejects(h.actions.updateProfile({ name: "x".repeat(51) }), /Name must be between 1 and 50/);
-  await assert.rejects(h.actions.updateProfile({ currentPassword: "old-password", newPassword: "short" }), /at least|between 8 and 100/);
-  await assert.rejects(h.actions.updateProfile({ newPassword: "new-password-1" }), /Current password is required/);
-  await assert.rejects(h.actions.updateProfile({ currentPassword: "wrong", newPassword: "new-password-1" }), /Invalid current password/);
+  const refusal = async (data: object) => (await h.actions.updateProfile(data)).error;
+  assert.match(await refusal({ name: "x".repeat(51) }), /Name must be between 1 and 50/);
+  assert.match(await refusal({ currentPassword: "old-password", newPassword: "short" }), /at least|between 8 and 100/);
+  assert.match(await refusal({ newPassword: "new-password-1" }), /Current password is required/);
+  assert.match(await refusal({ currentPassword: "wrong", newPassword: "new-password-1" }), /Invalid current password/);
   assert.equal(h.updates.length, 0);
 
   await h.actions.updateProfile({ name: "  New Name  ", currentPassword: "", newPassword: "" });
