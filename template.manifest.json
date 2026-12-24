@@ -328,18 +328,6 @@
       "providerDocsUrl": null,
       "validation": { "type": "email" },
       "defaultAvailable": true
-    },
-    {
-      "name": "NEXT_PUBLIC_GA_ID",
-      "required": false,
-      "feature": "google-analytics",
-      "secret": false,
-      "scope": "client",
-      "valueGroup": null,
-      "description": "Optional Google Analytics measurement ID.",
-      "providerDocsUrl": "https://support.google.com/analytics/answer/9539598",
-      "validation": { "type": "string", "pattern": "^G-[A-Z0-9]+$" },
-      "defaultAvailable": false
     }
   ],
   "aliases": [
