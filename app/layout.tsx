@@ -63,7 +63,8 @@ export default async function RootLayout({
   const siteLang = settings?.siteLang || "en";
 
   return (
-    <html lang={siteLang} suppressHydrationWarning>
+    // The attribute tells Next.js about the smooth scrolling in globals.css: a new page still opens at its top at once.
+    <html lang={siteLang} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={inter.className}>
         {/* Without the session here every page view makes the browser ask for it twice. */}
         <SessionProvider session={session}>
