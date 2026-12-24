@@ -10,7 +10,7 @@ A modern, production-ready e-commerce platform built with Next.js, Prisma, Strip
 - 🔐 **Authentication** (NextAuth with email and password, plus optional Google sign-in)
 - 👤 **User Accounts** to track order history and manage profile details
 - 📊 **Admin Dashboard** with real-time analytics, order tracking, and product management
-- 🎨 **Dark Mode Support** and clean Tailwind styling
+- 🎨 **Clean Tailwind styling**
 - 📱 **Fully Responsive** mobile-first user experience
 - 📧 **Email Notifications** via Resend for order confirmations and customer updates
 - 🔒 **Security-first Architecture** with rate limiting and robust validation
