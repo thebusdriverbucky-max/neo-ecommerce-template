@@ -306,7 +306,8 @@ automatically (`prisma migrate deploy`), so no manual database step is needed.
 The store now runs on Next.js 15 and React 19. After you pull this release into an
 existing copy, run `npm ci` before you start or build it. In pages and API
 routes that you added yourself, `params` and `searchParams` are now promises:
-write `const { slug } = await params`. The
+write `const { slug } = await params`. `npm run dev` now uses Turbopack: a
+`webpack` setting of your own in `next.config.js` does not apply there. The
 [Next.js upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-15)
 lists the other changes.
 
