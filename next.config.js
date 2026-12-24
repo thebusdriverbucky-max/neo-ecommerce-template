@@ -21,6 +21,14 @@ const nextConfig = {
     });
     return config;
   },
+  // The same for `npm run dev`, which uses Turbopack.
+  turbopack: {
+    rules: {
+      "react-dom-client.development.js": {
+        loaders: [require.resolve("./scripts/react-hydration-fix.cjs")],
+      },
+    },
+  },
   images: {
     // Hosts served through the built-in image optimizer (also read by
     // lib/image-hosts.ts). Images from any other HTTPS host still work:

@@ -8,7 +8,7 @@
     "npm": ">=10.0.0 <11"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbopack",
     "build": "prisma generate && prisma migrate deploy && npm run db:bootstrap && next build",
     "deploy:prepare": "prisma migrate deploy && npm run db:bootstrap",
     "start": "next start",
