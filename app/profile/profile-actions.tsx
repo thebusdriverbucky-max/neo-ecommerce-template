@@ -3,6 +3,7 @@
 "use client";
 
 import { signOut } from "next-auth/react";
+import { unstable_rethrow } from "next/navigation";
 import { deleteAccount } from "./actions";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -20,6 +21,9 @@ export function ProfileActions() {
           setIsDeleting(false);
         }
       } catch (error) {
+        // After a deletion Next.js opens the home page and reports that as an
+        // error. It has to get back to Next.js; only real failures go on.
+        unstable_rethrow(error);
         console.error(error);
         alert("Failed to delete account");
         setIsDeleting(false);

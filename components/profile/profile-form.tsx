@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { updateProfile } from "@/app/profile/actions";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 
 interface ProfileFormProps {
   user: {
@@ -52,8 +52,10 @@ export function ProfileForm({ user }: ProfileFormProps) {
         confirmPassword: "",
       }));
       router.refresh();
-    } catch (error: any) {
-      setMessage({ type: "error", text: error.message || "Failed to update profile" });
+    } catch (error) {
+      // Next.js reports a redirect as an error, which has to get back to it.
+      unstable_rethrow(error);
+      setMessage({ type: "error", text: "Could not save your changes. Check your connection and try again." });
     } finally {
       setIsLoading(false);
     }
