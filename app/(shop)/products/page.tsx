@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, useEffect, useCallback, Suspense } from "react";
+import { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ProductGrid } from "@/components/shop/product-grid";
 import { ProductFilters } from "@/components/shop/product-filters";
@@ -32,6 +32,8 @@ function ProductsContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filters, setFilters] = useState<CatalogFilters>(appliedFilters);
+  // The filters the URL has or is about to get.
+  const requestedFilters = useRef(appliedFilters);
 
   const navigate = useCallback(
     (nextFilters: CatalogFilters, nextPage: number, replace: boolean) => {
@@ -43,16 +45,22 @@ function ProductsContent() {
     [pathname, router]
   );
 
-  // URL -> inputs (navbar search, back/forward).
+  // URL -> inputs (navbar search, back/forward). Not after a change made in the
+  // inputs: the visitor may have typed more letters in the meantime.
   useEffect(() => {
-    setFilters((previous) => (sameCatalogFilters(previous, appliedFilters) ? previous : appliedFilters));
+    if (sameCatalogFilters(requestedFilters.current, appliedFilters)) return;
+    requestedFilters.current = appliedFilters;
+    setFilters(appliedFilters);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appliedKey]);
 
   // Inputs -> URL, debounced; changing a filter returns to the first page.
   useEffect(() => {
-    if (sameCatalogFilters(filters, appliedFilters)) return;
-    const timer = setTimeout(() => navigate(filters, 1, true), FILTER_DEBOUNCE_MS);
+    if (sameCatalogFilters(filters, requestedFilters.current)) return;
+    const timer = setTimeout(() => {
+      requestedFilters.current = filters;
+      navigate(filters, 1, true);
+    }, FILTER_DEBOUNCE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);

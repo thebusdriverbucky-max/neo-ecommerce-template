@@ -62,8 +62,9 @@ export function catalogApiQuery(filters: CatalogFilters, page: number, pageSize 
   return params.toString();
 }
 
+/** Whether both lead to the same products. A space after a word makes no difference. */
 export function sameCatalogFilters(a: CatalogFilters, b: CatalogFilters): boolean {
-  return a.category === b.category && a.minPrice === b.minPrice && a.maxPrice === b.maxPrice && a.search === b.search;
+  return catalogQueryString(a, 1) === catalogQueryString(b, 1);
 }
 
 /** Page buttons with ellipses, e.g. [1, "...", 4, 5, 6, "...", 20]. */
