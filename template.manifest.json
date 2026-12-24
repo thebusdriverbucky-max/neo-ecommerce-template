@@ -330,18 +330,6 @@
       "defaultAvailable": false
     },
     {
-      "name": "CLIENT_IP_HEADER",
-      "required": false,
-      "feature": "visitor-ip",
-      "secret": false,
-      "scope": "server",
-      "valueGroup": null,
-      "description": "Header in which your proxy writes the visitor's IP address. Leave empty on Vercel, Netlify and Coolify, with or without Cloudflare: they are recognised automatically.",
-      "providerDocsUrl": null,
-      "validation": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
-      "defaultAvailable": false
-    },
-    {
       "name": "NEXT_PUBLIC_SUPPORT_EMAIL",
       "required": false,
       "feature": "presentation-fallbacks",

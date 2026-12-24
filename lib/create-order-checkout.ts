@@ -17,7 +17,7 @@ import { logger } from "@/lib/logger";
 import { fromMinorUnits, normalizeCurrency, roundMoney, toMinorUnits } from "@/lib/money";
 import { calculateCheckoutTotals } from "@/lib/checkout-totals";
 import { buildDiscountedProductLineItems } from "@/lib/stripe-line-items";
-import { ANONYMOUS_CLIENT, getTrustedClientIdentifier, hashClientIdentifier } from "@/lib/request-identity";
+import { getTrustedClientIdentifier, hashClientIdentifier, isVerifiedClient } from "@/lib/request-identity";
 import { getStoreSettings } from "@/lib/store-settings";
 import { isCountryEnabled, resolveFreeShippingThreshold } from "@/lib/shipping";
 import { isBelowStripeMinimum, stripeMinimumChargeMinor } from "@/lib/stripe-minimums";
@@ -262,7 +262,7 @@ export async function createOrderCheckout(request: NextRequest): Promise<NextRes
     const rateLimitKey = dbUserId || guestEmail || clientIp;
     const limited = rateLimitResponse(await checkRateLimit(rateLimitKey, "orders"));
     if (limited) return limited;
-    if (clientIp !== ANONYMOUS_CLIENT) {
+    if (isVerifiedClient(clientIp)) {
       const ipLimited = rateLimitResponse(await checkRateLimit(clientIp, "ordersIp"));
       if (ipLimited) return ipLimited;
     }
@@ -311,7 +311,7 @@ export async function createOrderCheckout(request: NextRequest): Promise<NextRes
     }
 
     // Works without Redis: unpaid reservations are counted per hashed client IP
-    // (skipped when lib/request-identity.ts does not know the address).
+    // (skipped when lib/request-identity.ts is not certain of the address).
     const checkoutIpHash = hashClientIdentifier(clientIp);
     if (checkoutIpHash) {
       const pendingFromIp = await db.order.count({

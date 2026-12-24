@@ -116,6 +116,9 @@ const nonDeploymentGuards = new Set([
   "NETLIFY",
   "COOLIFY_RESOURCE_UUID",
   "BUILD_PLATFORM",
+  // Extra for a self-managed proxy, explained in README.md. The store works
+  // without it everywhere, so buyers do not find it among their settings.
+  "CLIENT_IP_HEADER",
 ]);
 for (const name of directRuntimeNames) {
   if (!manifestNames.has(name) && !nonDeploymentGuards.has(name)) {

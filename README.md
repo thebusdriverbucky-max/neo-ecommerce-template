@@ -170,21 +170,23 @@ its host to `lib/image-hosts.json`:
 
 Registration, sign-in, password reset, the contact form, coupon checks and
 checkout are limited per visitor, and a visitor is recognised by IP address.
-The store reads it from the header your hosting platform writes itself:
+There is nothing to set up:
 
-| Hosting | What to do |
+| Hosting | How the store finds the address |
 | --- | --- |
-| Vercel, Netlify, Coolify | Nothing: detected automatically. |
-| One of them behind the Cloudflare proxy | Nothing: also detected. |
-| Your own server or any other platform | Set `CLIENT_IP_HEADER` to the header in which the proxy in front of the app writes the visitor's address, for example `x-real-ip` for nginx with `proxy_set_header X-Real-IP $remote_addr;`. For `x-forwarded-for` the last address is used. |
+| Vercel, Netlify, Coolify, with or without the Cloudflare proxy | In the header that the platform writes itself, so the address is certain. |
+| Your own server or any other platform | In the usual proxy headers, such as `X-Forwarded-For` and `X-Real-IP`. A visitor could make them up, so all visitors together also share one allowance (20 times the limit of one visitor), and the cap on unpaid orders per network is off. |
 
-Name only a header that your proxy sets on **every** request, and keep the
-app's own port closed to the internet. Otherwise a visitor can write that
+When these headers hold no address, only the shared allowance applies, and the
+server log says `Visitor IP address unknown` once.
+
+**Optional, for your own server.** To make the address certain there too, set the
+environment variable `CLIENT_IP_HEADER` to the header in which your proxy writes
+it, for example `x-real-ip` for nginx with
+`proxy_set_header X-Real-IP $remote_addr;`. In `x-forwarded-for` the last address
+is used. Name only a header that your proxy sets on **every** request, and keep
+the app's own port closed to the internet. Otherwise a visitor can write that
 header and pretend to be somebody else.
-
-When the address is unknown the store keeps working, but all visitors share one
-allowance (20 times the normal limit), the cap on unpaid orders per network is
-off, and the server log says `Visitor IP address unknown` once.
 
 ## Contact form
 
@@ -288,8 +290,6 @@ and closed 250 abandoned orders in 24 s; the rest waits for the next run.
 3. Register the Stripe webhook with every event listed in
    [STRIPE_SETUP.md](./STRIPE_SETUP.md); the cron is only a backup.
 4. On Vercel add the firewall rule from [RATE_LIMITING.md](./RATE_LIMITING.md).
-   On your own server set `CLIENT_IP_HEADER`, see
-   [Visitor IP address](#visitor-ip-address).
 
 ## Upgrading
 

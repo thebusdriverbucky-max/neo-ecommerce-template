@@ -264,6 +264,16 @@ test("the IP rate limiter is applied in addition to the user limiter, except for
   assert.deepEqual(anonymous.calls.rateLimits.map(([, type]) => type), ["orders"]);
 });
 
+test("an address that may be made up, or stand for a whole proxy, never refuses an order", async (t) => {
+  delete process.env.VERCEL;
+  t.after(() => { process.env.VERCEL = "1"; });
+  const { post, calls, state } = setup();
+  const { status } = await post(guestBody, { "x-forwarded-for": "203.0.113.11" });
+  assert.equal(status, 200);
+  assert.deepEqual(calls.rateLimits.map(([, type]) => type), ["orders"]);
+  assert.equal(state.orders[0].checkoutIpHash, null);
+});
+
 test("totals below Stripe's minimum are rejected before any stock is reserved", async () => {
   const cheap = [{ id: PRODUCT_ID, name: "Sticker", price: new Prisma.Decimal("0.30"), stock: 10, isArchived: false }];
   const { post, state, calls } = setup({ products: cheap });

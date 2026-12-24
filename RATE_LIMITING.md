@@ -14,8 +14,8 @@ The store limits sensitive requests on its own, without any setup:
 | Checkout | 50 per minute per account or email, 20 per 10 minutes per IP address |
 
 A visitor over the limit gets HTTP 429 and can try again when the window ends.
-Visitors are told apart by IP address: see "Visitor IP address" in
-[README.md](./README.md) if you do not host on Vercel, Netlify or Coolify.
+Visitors are told apart by IP address. This needs no setup: see "Visitor IP
+address" in [README.md](./README.md).
 
 Without Upstash each server process counts in its own memory. On a single
 server (Coolify, your own VPS) the limits are exact and start again after a
@@ -59,7 +59,11 @@ The application also caps how many unpaid checkouts a single IP address can hold
 open: at most 5 pending checkouts per 30 minutes. This stops one visitor from
 reserving all of your stock with abandoned carts. Only a keyed hash of the
 client IP is stored, never the address itself. Completed or expired checkouts
-stop counting. The cap needs a known visitor IP address (see README.md).
+stop counting.
+
+This cap and the checkout limit per IP address work on Vercel, Netlify and
+Coolify. On your own server they need the optional `CLIENT_IP_HEADER`, see
+"Visitor IP address" in [README.md](./README.md).
 
 ## Optional advanced layer: Upstash Redis
 

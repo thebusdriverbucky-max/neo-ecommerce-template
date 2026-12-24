@@ -34,6 +34,7 @@ test("client IP hash is a keyed, stable HMAC and never exposes the address", () 
   assert.equal(hash, hashClientIdentifier("203.0.113.7"));
   assert.notEqual(hash, hashClientIdentifier("203.0.113.8"));
   assert.equal(hashClientIdentifier("anonymous"), null);
+  assert.equal(hashClientIdentifier("unverified:203.0.113.7"), null, "an uncertain address must not refuse an order");
   const previous = process.env.GUEST_ORDER_TOKEN_SECRET;
   process.env.GUEST_ORDER_TOKEN_SECRET = "another-secret-another-secret-0123456789";
   assert.notEqual(hashClientIdentifier("203.0.113.7"), hash);

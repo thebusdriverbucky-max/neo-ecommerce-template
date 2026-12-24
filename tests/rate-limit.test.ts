@@ -40,6 +40,17 @@ test("visitors without a known address do not lock each other out, but a flood i
   assert.equal(await allowed("anonymous", "auth"), false);
 });
 
+test("on an unknown host one visitor cannot lock the others out, and made-up addresses win nothing", async () => {
+  const { allowed } = limiter();
+  for (let attempt = 1; attempt <= 5; attempt++) assert.equal(await allowed("unverified:203.0.113.1", "auth"), true);
+  assert.equal(await allowed("unverified:203.0.113.1", "auth"), false);
+  assert.equal(await allowed("unverified:203.0.113.2", "auth"), true);
+
+  let accepted = 6;
+  for (let forged = 0; forged < 500; forged++) if (await allowed(`unverified:2001:db8:0:${forged}::/64`, "auth")) accepted += 1;
+  assert.equal(accepted, 100, "as many as from visitors without any address");
+});
+
 test("the larger shared allowance also applies with Upstash", async () => {
   process.env.UPSTASH_REDIS_REST_URL = "https://redis.example.test";
   process.env.UPSTASH_REDIS_REST_TOKEN = "token";
