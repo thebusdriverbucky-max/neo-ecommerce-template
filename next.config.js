@@ -23,6 +23,8 @@ const nextConfig = {
   },
   // The same for `npm run dev`, which uses Turbopack.
   turbopack: {
+    // Otherwise Next.js looks for lock files and takes the topmost folder with one, for example your home folder.
+    root: __dirname,
     rules: {
       "react-dom-client.development.js": {
         loaders: [require.resolve("./scripts/react-hydration-fix.cjs")],
