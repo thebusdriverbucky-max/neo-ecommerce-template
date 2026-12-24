@@ -63,14 +63,14 @@ function loadOrderRoute(options: {
 
 test("order PATCH is admin-only even for the order owner", async () => {
   const { route, calls } = loadOrderRoute({ role: "CUSTOMER" });
-  const response = await route.PATCH(patchRequest({ status: "CONFIRMED" }), { params: { id: "o1" } });
+  const response = await route.PATCH(patchRequest({ status: "CONFIRMED" }), { params: Promise.resolve({ id: "o1" }) });
   assert.equal(response.status, 403);
   assert.equal(calls.transitions.length, 0);
 });
 
 test("admin PATCH delegates a validated transition, then emails and checks low stock after payment", async () => {
   const { route, calls } = loadOrderRoute();
-  const response = await route.PATCH(patchRequest({ status: "CONFIRMED" }), { params: { id: "o1" } });
+  const response = await route.PATCH(patchRequest({ status: "CONFIRMED" }), { params: Promise.resolve({ id: "o1" }) });
   assert.equal(response.status, 200);
   const [transition] = calls.transitions;
   assert.equal(transition.adminUserId, "admin-1");
@@ -88,7 +88,7 @@ test("a committed status change still succeeds when the email provider fails", a
   const original = console.warn;
   console.warn = () => {};
   try {
-    const response = await route.PATCH(patchRequest({ status: "SHIPPED", trackingNumber: "TRK-1" }), { params: { id: "o1" } });
+    const response = await route.PATCH(patchRequest({ status: "SHIPPED", trackingNumber: "TRK-1" }), { params: Promise.resolve({ id: "o1" }) });
     assert.equal(response.status, 200);
   } finally {
     console.warn = original;
@@ -100,45 +100,45 @@ test("a committed status change still succeeds when the email provider fails", a
 test("tracking can be edited on its own; an unchanged form is rejected", async () => {
   const shipped = { id: "o1", status: "SHIPPED", trackingNumber: null, reservationExpiresAt: new Date() };
   const { route, calls } = loadOrderRoute({ stored: shipped });
-  const response = await route.PATCH(patchRequest({ status: "SHIPPED", trackingNumber: "  TRK-9  " }), { params: { id: "o1" } });
+  const response = await route.PATCH(patchRequest({ status: "SHIPPED", trackingNumber: "  TRK-9  " }), { params: Promise.resolve({ id: "o1" }) });
   assert.equal(response.status, 200);
   assert.equal(calls.transitions.length, 0);
   assert.deepEqual(calls.tracking, [{ orderId: "o1", trackingNumber: "TRK-9" }]);
   assert.equal(calls.emails.length, 1);
 
-  const unchanged = await route.PATCH(patchRequest({ status: "SHIPPED" }), { params: { id: "o1" } });
+  const unchanged = await route.PATCH(patchRequest({ status: "SHIPPED" }), { params: Promise.resolve({ id: "o1" }) });
   assert.equal(unchanged.status, 400);
   assert.equal((await unchanged.json()).error, "No changes to save");
 
   const cleared = loadOrderRoute({ stored: { ...shipped, trackingNumber: "TRK-1" } });
-  assert.equal((await cleared.route.PATCH(patchRequest({ trackingNumber: "" }), { params: { id: "o1" } })).status, 200);
+  assert.equal((await cleared.route.PATCH(patchRequest({ trackingNumber: "" }), { params: Promise.resolve({ id: "o1" }) })).status, 200);
   assert.deepEqual(cleared.calls.tracking, [{ orderId: "o1", trackingNumber: null }]);
   assert.equal(cleared.calls.emails.length, 0);
 });
 
 test("paid orders are refunded, not cancelled; unknown, non-manual and invalid moves are rejected", async () => {
   const paid = loadOrderRoute({ stored: { id: "o1", status: "CONFIRMED", trackingNumber: null, reservationExpiresAt: new Date() } });
-  const cancelled = await paid.route.PATCH(patchRequest({ status: "CANCELLED" }), { params: { id: "o1" } });
+  const cancelled = await paid.route.PATCH(patchRequest({ status: "CANCELLED" }), { params: Promise.resolve({ id: "o1" }) });
   assert.equal(cancelled.status, 409);
   assert.match((await cancelled.json()).error, /Refunded/);
   assert.equal(paid.calls.transitions.length, 0);
 
   for (const stored of [null, { id: "o1", status: "CONFIRMED", trackingNumber: null, reservationExpiresAt: null }]) {
     const { route } = loadOrderRoute({ stored });
-    assert.equal((await route.PATCH(patchRequest({ status: "SHIPPED" }), { params: { id: "o1" } })).status, 404);
+    assert.equal((await route.PATCH(patchRequest({ status: "SHIPPED" }), { params: Promise.resolve({ id: "o1" }) })).status, 404);
   }
 
   const invalid = loadOrderRoute({ transition: (input) => { throw new Error(`Invalid order transition: PENDING -> ${input.nextStatus}`); } });
-  assert.equal((await invalid.route.PATCH(patchRequest({ status: "SHIPPED" }), { params: { id: "o1" } })).status, 409);
+  assert.equal((await invalid.route.PATCH(patchRequest({ status: "SHIPPED" }), { params: Promise.resolve({ id: "o1" }) })).status, 409);
   const conflict = loadOrderRoute({ transition: () => { throw new OrderConflictError("Order was changed by another request"); } });
-  assert.equal((await conflict.route.PATCH(patchRequest({ status: "CONFIRMED" }), { params: { id: "o1" } })).status, 409);
-  assert.equal((await conflict.route.PATCH(patchRequest({ status: "LOST" }), { params: { id: "o1" } })).status, 400);
-  assert.equal((await conflict.route.PATCH(patchRequest({ trackingNumber: "x".repeat(201) }), { params: { id: "o1" } })).status, 400);
+  assert.equal((await conflict.route.PATCH(patchRequest({ status: "CONFIRMED" }), { params: Promise.resolve({ id: "o1" }) })).status, 409);
+  assert.equal((await conflict.route.PATCH(patchRequest({ status: "LOST" }), { params: Promise.resolve({ id: "o1" }) })).status, 400);
+  assert.equal((await conflict.route.PATCH(patchRequest({ trackingNumber: "x".repeat(201) }), { params: Promise.resolve({ id: "o1" }) })).status, 400);
 });
 
 test("a refund passes the restock choice through to the order engine", async () => {
   const { route, calls } = loadOrderRoute({ stored: { id: "o1", status: "PROCESSING", trackingNumber: null, reservationExpiresAt: new Date() } });
-  const response = await route.PATCH(patchRequest({ status: "REFUNDED", restock: true }), { params: { id: "o1" } });
+  const response = await route.PATCH(patchRequest({ status: "REFUNDED", restock: true }), { params: Promise.resolve({ id: "o1" }) });
   assert.equal(response.status, 200);
   assert.equal(calls.transitions[0].restock, true);
   assert.equal(calls.emails.length, 1);
@@ -160,7 +160,7 @@ test("order GET hides checkout internals and who confirmed the payment from cust
     });
     const response = await load("app/api/orders/[id]/route.ts").GET(
       Object.assign(new Request("https://store.example.test/api/orders/o1"), { nextUrl: new URL("https://store.example.test/api/orders/o1") }),
-      { params: { id: "o1" } },
+      { params: Promise.resolve({ id: "o1" }) },
     );
     assert.equal(response.status, 200);
     assert.deepEqual(args.omit, { ...INTERNAL_ORDER_FIELDS, paymentConfirmedBy: hideConfirmer });

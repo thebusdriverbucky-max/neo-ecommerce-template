@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import React from "react";
-import { act, Simulate } from "react-dom/test-utils";
+import React, { act } from "react";
+import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
 
 test("discount admin preserves invalid input, shows server errors, saves once and keeps legacy expiry", async () => {
@@ -43,8 +43,8 @@ test("discount admin preserves invalid input, shows server errors, saves once an
     await act(async () => { root!.render(React.createElement(Page)); });
     const text = () => container.textContent || "";
     const button = (label: string) => Array.from(container.querySelectorAll("button")).find(el => el.textContent?.trim() === label)! as HTMLButtonElement;
-    const click = async (label: string) => act(async () => { Simulate.click(button(label)); });
-    const change = async (id: string, value: string) => act(async () => { Simulate.change(container.querySelector(`#${id}`)!, { target: { value } } as any); });
+    const click = async (label: string) => act(async () => { fire.click(button(label)); });
+    const change = async (id: string, value: string) => act(async () => { fire.change(container.querySelector(`#${id}`)!, value); });
 
     assert.match(text(), /€/);
     await click("Add Discount");
@@ -71,8 +71,8 @@ test("discount admin preserves invalid input, shows server errors, saves once an
     saveResponse = () => new Promise(resolve => { finish = resolve; });
     const before = writes.length;
     await act(async () => {
-      Simulate.click(button("Create"));
-      Simulate.click(button("Create"));
+      fire.click(button("Create"));
+      fire.click(button("Create"));
     });
     assert.equal(writes.length, before + 1);
     assert.equal(button("Loading...").disabled, true);
@@ -91,7 +91,7 @@ test("discount admin preserves invalid input, shows server errors, saves once an
     // There is also a row-level Delete button; target the last (dialog) one.
     await act(async () => {
       const buttons = Array.from(container.querySelectorAll("button")).filter(el => el.textContent?.trim() === "Delete");
-      Simulate.click(buttons.at(-1)!);
+      fire.click(buttons.at(-1)!);
     });
     assert.match(text(), /Delete failed/);
     assert.match(text(), /Delete Discount/);

@@ -14,9 +14,9 @@ import { ProductGallery } from "@/components/shop/ProductGallery";
 import { releaseExpiredReservationsForStorefront } from "@/lib/reservation-cleanup";
 
 interface ProductPageProps {
-  params: {
+  params: Promise<{
     slug: string;
-  };
+  }>;
 }
 
 // Shared by the page and its metadata.
@@ -25,7 +25,8 @@ const getProductBySlug = oncePerRequest((slug: string) =>
 );
 
 export async function generateMetadata({ params }: ProductPageProps) {
-  const product = await getProductBySlug(params.slug);
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     return {
@@ -53,7 +54,8 @@ export async function generateMetadata({ params }: ProductPageProps) {
 
 export default async function ProductPage({ params }: ProductPageProps) {
   await releaseExpiredReservationsForStorefront();
-  const product = await getProductBySlug(params.slug);
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     notFound();

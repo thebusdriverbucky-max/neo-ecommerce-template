@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { moduleLoader } from "./helpers/load-module";
 
-const params = { params: { id: "product-1" } };
+const params = { params: Promise.resolve({ id: "product-1" }) };
 const post = (body: unknown) => new Request("https://store.example.test/api/products/product-1/reviews", { method: "POST", body: JSON.stringify(body) });
 const validReview = { rating: 4, title: "  Solid  ", comment: "  Works well  " };
 

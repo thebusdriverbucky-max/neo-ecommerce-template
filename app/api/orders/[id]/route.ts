@@ -36,11 +36,12 @@ const patchSchema = z.object({
   restock: z.boolean().optional(),
 });
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const session = await auth();
   const isAdmin = session?.user?.role === "ADMIN";
   const order = await db.order.findUnique({
-    where: { id: params.id },
+    where: { id },
     omit: { ...INTERNAL_ORDER_FIELDS, paymentConfirmedBy: !isAdmin },
     include: detailInclude,
   });
@@ -63,7 +64,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
  * - trackingNumber "" or null clears it.
  * - restock only applies to REFUNDED before the order shipped.
  */
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const session = await auth();
     if (!session?.user?.id || session.user.role !== "ADMIN") {
@@ -71,7 +73,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     }
     const body = patchSchema.parse(await request.json());
     const order = await db.order.findUnique({
-      where: { id: params.id },
+      where: { id },
       select: { id: true, status: true, trackingNumber: true, reservationExpiresAt: true },
     });
     if (!order?.reservationExpiresAt) return NextResponse.json({ error: "Order not found" }, { status: 404 });
@@ -125,7 +127,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (error instanceof OrderConflictError || error instanceof Error && error.message.startsWith("Invalid order transition")) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
-    logger.error("Order update failed", { orderId: params.id, name: error instanceof Error ? error.name : undefined });
+    logger.error("Order update failed", { orderId: id, name: error instanceof Error ? error.name : undefined });
     return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
   }
 }

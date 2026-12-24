@@ -3,8 +3,8 @@ import test from "node:test";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import React from "react";
-import { act, Simulate } from "react-dom/test-utils";
+import React, { act } from "react";
+import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
 
 const root = path.resolve(__dirname, "..");
@@ -161,9 +161,9 @@ function productIdRoute(options: { orderItems?: number; deleteError?: unknown; u
     paths,
     rearmCalls,
     remove: (hard: boolean) =>
-      DELETE(new Request(`http://localhost/api/products/p1${hard ? "?hard=true" : ""}`, { method: "DELETE" }), { params: { id: "p1" } }),
+      DELETE(new Request(`http://localhost/api/products/p1${hard ? "?hard=true" : ""}`, { method: "DELETE" }), { params: Promise.resolve({ id: "p1" }) }),
     save: (changes: object = {}) =>
-      PUT(new Request("http://localhost/api/products/p1", { method: "PUT", body: JSON.stringify({ ...body, ...changes }) }), { params: { id: "p1" } }),
+      PUT(new Request("http://localhost/api/products/p1", { method: "PUT", body: JSON.stringify({ ...body, ...changes }) }), { params: Promise.resolve({ id: "p1" }) }),
   };
 }
 
@@ -345,26 +345,26 @@ const baseProduct = {
 
 test("archived product page is noindex, shows an unavailable banner and read-only reviews", async () => {
   const archived = productPage({ ...baseProduct, isArchived: true });
-  assert.deepEqual((await archived.generateMetadata({ params: { slug: "blue-mug" } })).robots, { index: false, follow: false });
+  assert.deepEqual((await archived.generateMetadata({ params: Promise.resolve({ slug: "blue-mug" }) })).robots, { index: false, follow: false });
   const types: any[] = [];
   let reviews: any;
-  walk(await archived.default({ params: { slug: "blue-mug" } }), (element) => {
+  walk(await archived.default({ params: Promise.resolve({ slug: "blue-mug" }) }), (element) => {
     types.push(element.type);
     if (element.type === archived.components.ProductReviews) reviews = element;
   });
   assert.equal(types.includes(archived.components.AddToCartButton), false);
   assert.equal(reviews.props.readOnly, true);
   let banner = false;
-  walk(await archived.default({ params: { slug: "blue-mug" } }), (element) => {
+  walk(await archived.default({ params: Promise.resolve({ slug: "blue-mug" }) }), (element) => {
     if (element.props?.role === "status") banner = true;
   });
   assert.equal(banner, true);
 
   const active = productPage(baseProduct);
-  assert.equal((await active.generateMetadata({ params: { slug: "blue-mug" } })).robots, undefined);
+  assert.equal((await active.generateMetadata({ params: Promise.resolve({ slug: "blue-mug" }) })).robots, undefined);
   const activeTypes: any[] = [];
   let activeReviews: any;
-  walk(await active.default({ params: { slug: "blue-mug" } }), (element) => {
+  walk(await active.default({ params: Promise.resolve({ slug: "blue-mug" }) }), (element) => {
     activeTypes.push(element.type);
     if (element.type === active.components.ProductReviews) activeReviews = element;
   });
@@ -435,12 +435,12 @@ test("storefront catalog is URL driven, paginated and survives API error payload
     // Clearing a price input yields an empty string, never NaN.
     const min = container.querySelector('input[placeholder="Min price"]') as HTMLInputElement;
     assert.equal(min.value, "5");
-    await act(async () => { Simulate.change(min, { target: { value: "" } } as any); });
+    await act(async () => { fire.change(min, ""); });
     assert.equal(min.value, "");
 
     // Pagination navigates through the URL.
     const next = Array.from(container.querySelectorAll("button")).find((b) => /Next/.test(b.textContent || ""))!;
-    await act(async () => { Simulate.click(next); });
+    await act(async () => { fire.click(next); });
     assert.deepEqual(navigations.at(-1), "/products?category=Home&minPrice=5&page=3");
 
     // An error payload must not be stored as the product list.

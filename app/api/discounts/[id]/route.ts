@@ -6,8 +6,9 @@ import { discountApiError } from "@/lib/discount-feedback";
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const session = await auth();
 
@@ -18,7 +19,7 @@ export async function PUT(
     const data = discountSchema.parse(await request.json());
 
     const discount = await db.discountCode.update({
-      where: { id: params.id },
+      where: { id },
       data,
     });
 
@@ -31,8 +32,9 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const session = await auth();
 
@@ -41,7 +43,7 @@ export async function DELETE(
     }
 
     await db.discountCode.delete({
-      where: { id: params.id },
+      where: { id },
     });
 
     return NextResponse.json({ success: true });

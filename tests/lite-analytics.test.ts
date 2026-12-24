@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import React from "react";
-import { act } from "react-dom/test-utils";
+import React, { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { averageOrderValue, buildDailyRevenue, PAID_ORDER_STATUSES } from "../lib/admin-analytics";
 import { moduleLoader } from "./helpers/load-module";

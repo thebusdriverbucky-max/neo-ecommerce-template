@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import React from "react";
-import { act, Simulate } from "react-dom/test-utils";
+import React, { act } from "react";
 import { COUNTRIES } from "../lib/constants";
 import { toMinorUnits } from "../lib/order-money";
+import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
 
 const valid = {
@@ -319,19 +319,19 @@ test("CountrySelect offers only enabled countries and resolves only exact enable
       assert.equal(input.value, "Germany");
 
       // Half-typed text clears the value; the exact name resolves to the code.
-      await act(async () => { Simulate.change(input, { target: { value: "Germ" } } as any); });
+      await act(async () => { fire.change(input, "Germ"); });
       assert.deepEqual(emitted, [""]);
       await render("", ["Germany"]);
       emitted.length = 0;
-      await act(async () => { Simulate.change(input, { target: { value: "Germany" } } as any); });
+      await act(async () => { fire.change(input, "Germany"); });
       assert.deepEqual(emitted, ["DE"]);
       await render("DE", ["Germany"]);
       emitted.length = 0;
       // A real country that is not enabled never resolves.
-      await act(async () => { Simulate.change(input, { target: { value: "France" } } as any); });
+      await act(async () => { fire.change(input, "France"); });
       assert.deepEqual(emitted, [""]);
 
-      await act(async () => { Simulate.focus(input); Simulate.change(input, { target: { value: "" } } as any); });
+      await act(async () => { fire.focus(input); fire.change(input, ""); });
       assert.deepEqual(Array.from(container.querySelectorAll("li")).map((li: any) => li.textContent), ["Germany"]);
     } finally {
       await act(async () => root.unmount());
@@ -359,7 +359,7 @@ test("checkout form clears a restored draft country that was disabled and blocks
         await act(async () => root.render(React.createElement(CheckoutForm, { loading: false, onSubmit: (data: any) => submitted.push(data) })));
         const input = container.querySelector("#country-select") as HTMLInputElement;
         const shown = input.value;
-        await act(async () => { Simulate.submit(container.querySelector("form")!); });
+        await act(async () => { fire.submit(container.querySelector("form")!); });
         const saved = dom.window.localStorage.getItem("checkout-form-data");
         submitted.push({ shown, text: container.textContent, savedCleared: saved === null });
       } finally {

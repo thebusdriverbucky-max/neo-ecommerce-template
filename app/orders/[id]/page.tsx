@@ -22,21 +22,23 @@ function formatDate(value: Date) {
 }
 
 interface OrderDetailsPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
-  searchParams: {
+  }>;
+  searchParams: Promise<{
     success?: string;
     token?: string;
-  };
+  }>;
 }
 
-export default async function OrderDetailsPage({ params, searchParams }: OrderDetailsPageProps) {
+export default async function OrderDetailsPage(props: OrderDetailsPageProps) {
+  const { id } = await props.params;
+  const searchParams = await props.searchParams;
   const session = await auth();
   const isSuccess = searchParams.success === "true";
 
   const order = await db.order.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: {
       items: {
         include: {

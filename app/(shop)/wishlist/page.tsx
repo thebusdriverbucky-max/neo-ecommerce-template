@@ -8,7 +8,7 @@ import { Suspense } from "react";
 export default async function WishlistPage({
   searchParams,
 }: {
-  searchParams: { q?: string; sort?: string };
+  searchParams: Promise<{ q?: string; sort?: string }>;
 }) {
   const session = await auth();
 
@@ -16,8 +16,9 @@ export default async function WishlistPage({
     redirect("/login");
   }
 
-  const q = searchParams.q || "";
-  const sort = searchParams.sort || "desc";
+  const filters = await searchParams;
+  const q = filters.q || "";
+  const sort = filters.sort || "desc";
 
   // Determine sorting logic
   let orderBy: any = { createdAt: "desc" };

@@ -7,11 +7,9 @@ const nextConfig = {
     // needs to recognise it while serving visitors.
     BUILD_PLATFORM: process.env.NETLIFY === "true" ? "netlify" : "",
   },
-  experimental: {
-    // JSDOM reads assets relative to its installed files. Externalize the
-    // whole sanitizer so nested JSDOM versions are not bundled into .next.
-    serverComponentsExternalPackages: ["isomorphic-dompurify"],
-  },
+  // JSDOM reads assets relative to its installed files. Externalize the
+  // whole sanitizer so nested JSDOM versions are not bundled into .next.
+  serverExternalPackages: ["isomorphic-dompurify"],
   images: {
     // Hosts served through the built-in image optimizer (also read by
     // lib/image-hosts.ts). Images from any other HTTPS host still work:

@@ -25,11 +25,11 @@ test("common endpoints reject malformed input before DB/provider operations and 
   ];
   for (const [route, body] of cases) {
     const handler = load(`app/api/${route}/route.ts`).POST;
-    assert.equal((await handler(request(body), { params: { id: "product-1" } })).status, 400, route);
+    assert.equal((await handler(request(body), { params: Promise.resolve({ id: "product-1" }) })).status, 400, route);
     const malformed = new Request("https://store.example.test/api/test", { method: "POST", body: "{" });
-    assert.equal((await handler(malformed, { params: { id: "product-1" } })).status, 400, route);
+    assert.equal((await handler(malformed, { params: Promise.resolve({ id: "product-1" }) })).status, 400, route);
     success = false;
-    assert.equal((await handler(request(body), { params: { id: "product-1" } })).status, 503, route);
+    assert.equal((await handler(request(body), { params: Promise.resolve({ id: "product-1" }) })).status, 503, route);
     success = true;
   }
   assert.equal((await load("app/api/discounts/route.ts").POST(request({ code: "SALE", type: "PERCENT", value: 101 }))).status, 400);

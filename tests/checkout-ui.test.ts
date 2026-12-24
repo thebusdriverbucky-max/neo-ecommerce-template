@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
-import React from 'react';
-import { act, Simulate } from 'react-dom/test-utils';
+import React, { act } from 'react';
+import { fire } from './helpers/dom-events';
 import { moduleLoader } from './helpers/load-module';
 
 test('checkout survives disabled session storage, prevents double submission and displays authoritative total', async () => {
@@ -31,7 +31,7 @@ test('checkout survives disabled session storage, prevents double submission and
   try {
     await act(async () => root.render(React.createElement(load('app/(shop)/checkout/page.tsx').default)));
     const button = dom.window.document.querySelector('button')!;
-    await act(async () => { Simulate.click(button); Simulate.click(button); });
+    await act(async () => { fire.click(button); fire.click(button); });
     assert.equal(submissions, 1);
     await act(async () => release(Response.json({ orderId: 'order12345', orderNumber: 'BANK-1', total: 90, currency: 'USD', paymentIban: 'TEST-IBAN', paymentBankName: 'Bank', paymentAccountName: 'Owner', paymentDetails: 'Use reference', orderUrl: '/orders/order12345?token=private', purchasedItems: [{ productId: 'p', quantity: 1 }] })));
     assert.match(dom.window.document.body.textContent!, /90/);
@@ -71,7 +71,7 @@ test('checkout success displays the configured fallback text when IBAN is absent
   const root = createRoot(dom.window.document.getElementById('root')!);
   try {
     await act(async () => root.render(React.createElement(load('app/(shop)/checkout/page.tsx').default)));
-    await act(async () => Simulate.click(dom.window.document.querySelector('button')!));
+    await act(async () => fire.click(dom.window.document.querySelector('button')!));
     assert.match(dom.window.document.body.textContent!, /We will email the payment details shortly/);
     assert.doesNotMatch(dom.window.document.body.textContent!, /IBAN:/);
   } finally {

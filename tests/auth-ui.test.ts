@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import React from "react";
-import { act, Simulate } from "react-dom/test-utils";
+import React, { act } from "react";
+import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
 
 test("Google UI stays hidden when provider is disabled/unavailable and uses configured provider only", async () => {
@@ -27,7 +27,7 @@ test("Google UI stays hidden when provider is disabled/unavailable and uses conf
       await act(async () => { root.render(React.createElement(SocialLogin, { callbackUrl: "/account" })); });
       const button = container.querySelector("button");
       assert.equal(Boolean(button), Boolean(providers && !(providers instanceof Error) && "google" in providers));
-      if (button) await act(async () => { Simulate.click(button); });
+      if (button) await act(async () => { fire.click(button); });
     }
     assert.deepEqual(calls, [["google", { callbackUrl: "/account" }]]);
   } finally {

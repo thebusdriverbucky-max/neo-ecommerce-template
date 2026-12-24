@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import React from "react";
+import React, { act } from "react";
 import { allowedStatusOptions, buildOrderPatch, orderPaymentActions } from "../lib/admin-orders";
 import { formatPrice } from "../lib/utils";
 import { moduleLoader } from "./helpers/load-module";
@@ -109,7 +109,6 @@ async function renderModal(order: Record<string, unknown>, respond: (call: Call)
   const Modal = moduleLoader({})("components/admin/OrderDetailsModal.tsx").default;
   // react-dom detects input-event support when it first loads, so it is
   // loaded only after the DOM globals exist (otherwise onChange never fires).
-  const { act } = await import("react-dom/test-utils");
   const { createRoot } = await import("react-dom/client");
   const container = dom.window.document.getElementById("root")!;
   const root = createRoot(container);
