@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Product } from "@prisma/client";
+import type { BrowserProduct } from "@/lib/product-catalog";
 import { StoreImage } from "@/components/ui/StoreImage";
 import Link from "@/components/ui/Link";
 import { useCart } from "@/lib/cart-store";
@@ -19,7 +19,7 @@ import { useSettings } from "@/components/providers/settings-provider";
 const CARD_PHOTO_SIZES = "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
 
 interface ProductCardProps {
-  product: Product;
+  product: BrowserProduct;
 }
 
 export function ProductCard({ product }: ProductCardProps) {

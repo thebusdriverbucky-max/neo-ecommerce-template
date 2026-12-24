@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getStoreSettings } from "@/lib/store-settings";
 import { ProductGrid } from "@/components/shop/product-grid";
 import { CTA } from "@/components/home/cta";
+import { forBrowser } from "@/lib/product-catalog";
 
 export const metadata = {
   title: "Home | E-Commerce Store",
@@ -69,7 +70,7 @@ export default async function HomePage() {
           <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Featured Products</h2>
           <div className="h-1 flex-1 bg-gray-100 dark:bg-gray-800 ml-8 rounded-full"></div>
         </div>
-        <ProductGrid products={featuredProducts} />
+        <ProductGrid products={featuredProducts.map(forBrowser)} />
       </section>
 
       {/* CTA Section */}

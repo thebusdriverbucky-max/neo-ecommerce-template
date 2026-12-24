@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ProductGrid } from "@/components/shop/product-grid";
 import { WishlistFilters } from "@/components/shop/wishlist-filters";
 import { Suspense } from "react";
+import { forBrowser } from "@/lib/product-catalog";
 
 export default async function WishlistPage({
   searchParams,
@@ -50,7 +51,7 @@ export default async function WishlistPage({
     orderBy,
   });
 
-  const products = wishlistItems.map((item) => item.product);
+  const products = wishlistItems.map((item) => forBrowser(item.product));
 
   return (
     <div className="container mx-auto px-4 py-8">
