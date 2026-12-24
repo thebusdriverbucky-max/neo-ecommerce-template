@@ -70,3 +70,18 @@ test("letters typed while the catalogue is searching stay in the field", async (
   await page.wait();
   assert.equal(page.asked.length, 2);
 });
+
+test("the wishlist is loaded once when it opens and stays one step in the browser's history", async (t) => {
+  const page = await open(t, "components/shop/wishlist-filters.tsx", "WishlistFilters");
+  await page.wait();
+  assert.deepEqual(page.asked, []);
+
+  await page.type("l");
+  await page.type("lamp ");
+  await page.wait();
+  assert.deepEqual(page.asked, ["/wishlist?q=lamp&sort=desc"]);
+  await page.arrive("q=lamp&sort=desc");
+  await page.wait();
+  assert.equal(page.text(), "lamp ");
+  assert.equal(page.asked.length, 1);
+});
