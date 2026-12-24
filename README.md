@@ -221,7 +221,7 @@ at once added about 0.1 s to one page view.
 - Cloudinary upload appears only when cloud and unsigned upload preset are configured. Manual image URLs remain available.
 - Without Upstash, every server process counts rate limits in its own memory: exact on a single server, only approximate on serverless hosting such as Vercel or Netlify. Partially configured or unavailable configured Redis fails closed.
 - No Stripe keys, webhooks, card-payment setup or cron secret are needed.
-- `GUEST_ORDER_TOKEN_SECRET` (at least 32 random characters) is required for guest checkout and guest order links; without it only signed-in customers can check out.
+- Guest checkout needs no variable of its own: `NEXTAUTH_SECRET` also signs the links that guests get to their orders. If your store already has `GUEST_ORDER_TOKEN_SECRET`, keep it. The links are then signed with that value, and the ones in emails you have already sent stay valid.
 
 ## Engineering verification
 

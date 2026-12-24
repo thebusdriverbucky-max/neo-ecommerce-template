@@ -24,7 +24,7 @@ const names = new Set(manifest.environment.map(entry => entry.name));
 assert.equal(names.size, manifest.environment.length);
 assert.ok(![...names].some(name => name.startsWith('STRIPE_')));
 assert.ok(!names.has('DATABASE_URL_UNPOOLED'));
-for (const name of ['ADMIN_EMAIL', 'GUEST_ORDER_TOKEN_SECRET']) {
+for (const name of ['ADMIN_EMAIL', 'NEXTAUTH_SECRET']) {
   assert.equal(manifest.environment.find(entry => entry.name === name)?.required, true, name);
 }
 for (const name of ['RESEND_API_KEY', 'EMAIL_FROM']) {
@@ -34,9 +34,10 @@ assert.equal(manifest.environment.find(entry => entry.name === 'LICENSE_PRODUCT'
 
 // Set by the hosting platform or by next.config.js, never by the buyer.
 const platformVariables = ['VERCEL', 'COOLIFY_RESOURCE_UUID', 'BUILD_PLATFORM'];
-// Extra for a self-managed proxy, explained in README.md. The store works
-// without it everywhere, so buyers do not find it among their settings.
-const advancedVariables = ['CLIENT_IP_HEADER'];
+// Extras explained in README.md: for a self-managed proxy, and for stores that
+// already sign guest order links with a value of their own. The store works
+// without them everywhere, so buyers do not find them among their settings.
+const advancedVariables = ['CLIENT_IP_HEADER', 'GUEST_ORDER_TOKEN_SECRET'];
 
 function scan(directory) {
   for (const file of readdirSync(directory, { withFileTypes: true })) {

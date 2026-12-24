@@ -21,7 +21,6 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/lite_ci
       NEXTAUTH_URL: http://localhost:3000
       NEXTAUTH_SECRET: ci-auth-placeholder-with-at-least-32-characters
-      GUEST_ORDER_TOKEN_SECRET: ci-guest-placeholder-with-at-least-32-characters
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       NEXT_PUBLIC_STORE_URL: http://localhost:3000

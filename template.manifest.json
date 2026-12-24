@@ -115,7 +115,7 @@
       "secret": true,
       "scope": "server",
       "valueGroup": null,
-      "description": "NextAuth session signing secret. Not used for guest order links; those require GUEST_ORDER_TOKEN_SECRET.",
+      "description": "NextAuth session signing secret. Also signs the links that guests get to their orders.",
       "providerDocsUrl": "https://authjs.dev/getting-started/deployment",
       "validation": {
         "type": "string",
@@ -194,21 +194,6 @@
       "providerDocsUrl": null,
       "validation": {
         "type": "email"
-      },
-      "defaultAvailable": false
-    },
-    {
-      "name": "GUEST_ORDER_TOKEN_SECRET",
-      "required": true,
-      "feature": "guest-orders",
-      "secret": true,
-      "scope": "server",
-      "valueGroup": null,
-      "description": "Independent random secret of at least 32 characters for signed guest order links; required for guest checkout. NEXTAUTH_SECRET is not a fallback.",
-      "providerDocsUrl": null,
-      "validation": {
-        "type": "string",
-        "minLength": 32
       },
       "defaultAvailable": false
     },

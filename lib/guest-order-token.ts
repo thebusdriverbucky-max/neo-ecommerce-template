@@ -3,9 +3,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 const TOKEN_VERSION = "v1";
 export const GUEST_ORDER_LINK_TTL_SECONDS = 60 * 60 * 24 * 30;
 
+// NEXTAUTH_SECRET signs the links, so a store needs no extra variable for guest
+// checkout. A store that has its own GUEST_ORDER_TOKEN_SECRET keeps using it:
+// the links in emails it has already sent stay valid.
 function secret(): string | null {
-  const value = process.env.GUEST_ORDER_TOKEN_SECRET?.trim();
-  return value && value.length >= 32 ? value : null;
+  const values = [process.env.GUEST_ORDER_TOKEN_SECRET, process.env.NEXTAUTH_SECRET];
+  return values.map((value) => value?.trim()).find((value) => value && value.length >= 32) ?? null;
 }
 
 export function guestOrderTokensConfigured(): boolean {

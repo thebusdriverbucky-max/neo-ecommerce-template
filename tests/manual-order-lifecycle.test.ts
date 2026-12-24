@@ -54,6 +54,42 @@ test("guest order tokens are order-bound, signed and expiring", () => {
   }
 });
 
+test("NEXTAUTH_SECRET is enough for guest order links, and a store's own secret keeps its old links valid", () => {
+  const saved = { GUEST_ORDER_TOKEN_SECRET: process.env.GUEST_ORDER_TOKEN_SECRET, NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET };
+  const set = (values: Record<string, string | undefined>) => {
+    for (const [name, value] of Object.entries(values)) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  };
+  const own = "own-secret-of-the-store-with-more-than-32-characters";
+  const auth = "sign-in-secret-of-the-store-with-more-than-32-characters";
+  try {
+    set({ GUEST_ORDER_TOKEN_SECRET: own, NEXTAUTH_SECRET: undefined });
+    const sentEarlier = tokens.createGuestOrderToken("order-a");
+
+    set({ GUEST_ORDER_TOKEN_SECRET: own, NEXTAUTH_SECRET: auth });
+    assert.equal(tokens.verifyGuestOrderToken(sentEarlier, "order-a"), true, "links from emails that were already sent");
+
+    // An empty line in the hosting settings counts as not set.
+    for (const unset of [undefined, "", "too short"]) {
+      set({ GUEST_ORDER_TOKEN_SECRET: unset, NEXTAUTH_SECRET: auth });
+      assert.equal(tokens.guestOrderTokensConfigured(), true);
+      const token = tokens.createGuestOrderToken("order-a");
+      assert.equal(tokens.verifyGuestOrderToken(token, "order-a"), true);
+      assert.equal(tokens.verifyGuestOrderToken(token, "order-b"), false);
+      assert.equal(tokens.verifyGuestOrderToken(sentEarlier, "order-a"), false, "signed with another secret");
+    }
+
+    for (const weak of [undefined, "too short"]) {
+      set({ GUEST_ORDER_TOKEN_SECRET: undefined, NEXTAUTH_SECRET: weak });
+      assert.equal(tokens.guestOrderTokensConfigured(), false);
+      assert.throws(() => tokens.createGuestOrderToken("order-a"));
+    }
+  } finally {
+    set(saved);
+  }
+});
+
 type State = {
   products: any[];
   orders: any[];

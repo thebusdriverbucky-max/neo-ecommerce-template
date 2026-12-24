@@ -3,7 +3,7 @@ import test from "node:test";
 import { moduleLoader } from "./helpers/load-module";
 
 const SECRET = "g".repeat(40);
-const ENV_KEYS = ["RESEND_API_KEY", "ADMIN_EMAIL", "NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_STORE_URL", "NEXT_PUBLIC_SITE_URL", "GUEST_ORDER_TOKEN_SECRET", "NEXT_PUBLIC_STORE_NAME", "STORE_SUPPORT_EMAIL", "NEXT_PUBLIC_CURRENCY_SYMBOL"];
+const ENV_KEYS = ["RESEND_API_KEY", "ADMIN_EMAIL", "NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_STORE_URL", "NEXT_PUBLIC_SITE_URL", "GUEST_ORDER_TOKEN_SECRET", "NEXTAUTH_SECRET", "NEXT_PUBLIC_STORE_NAME", "STORE_SUPPORT_EMAIL", "NEXT_PUBLIC_CURRENCY_SYMBOL"];
 
 type Sent = { to: string; subject: string; html: string; replyTo?: string };
 
@@ -220,6 +220,13 @@ test("order links: user orders are plain, guest orders are signed, and the link 
     process.env.GUEST_ORDER_TOKEN_SECRET = "short";
     await sendOrderPlacedEmails(guest, settings());
     assert.doesNotMatch(sent[0].html, /\/orders\//);
+
+    // No secret of its own for the links: NEXTAUTH_SECRET, which every store has, signs them.
+    sent.length = 0;
+    delete process.env.GUEST_ORDER_TOKEN_SECRET;
+    process.env.NEXTAUTH_SECRET = "n".repeat(40);
+    await sendOrderPlacedEmails(guest, settings());
+    assert.match(sent[0].html, /\/orders\/guest-order-1\?token=/);
 
     sent.length = 0;
     process.env.GUEST_ORDER_TOKEN_SECRET = SECRET;

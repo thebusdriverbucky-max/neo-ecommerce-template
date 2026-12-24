@@ -180,7 +180,7 @@ function checkoutRequest() {
   });
 }
 
-function loadCheckout(options: { tokens?: boolean; create?: (input: any) => any; emailFails?: boolean } = {}) {
+function loadCheckout(options: { tokens?: boolean | "real"; create?: (input: any) => any; emailFails?: boolean } = {}) {
   const calls = { created: [] as any[], emails: 0, cleanups: 0 };
   const load = moduleLoader({
     "@/lib/auth": { auth: async () => null },
@@ -190,7 +190,9 @@ function loadCheckout(options: { tokens?: boolean; create?: (input: any) => any;
     } },
     "@/lib/rate-limit": { checkRateLimit: async () => ({ success: true }) },
     "@/lib/request-identity": { getTrustedClientIdentifier: () => "203.0.113.9", hashClientIdentifier: (value: string) => `hash:${value}` },
-    "@/lib/guest-order-token": { guestOrderTokensConfigured: () => options.tokens ?? true, createGuestOrderToken: () => "signed" },
+    ...(options.tokens === "real" ? {} : {
+      "@/lib/guest-order-token": { guestOrderTokensConfigured: () => options.tokens ?? true, createGuestOrderToken: () => "signed" },
+    }),
     "@/lib/manual-order": {
       ...orderErrors,
       createManualOrder: async (_db: unknown, input: any) => {
@@ -213,6 +215,23 @@ test("guest checkout fails closed before order creation when signed links are un
   const response = await route.POST(checkoutRequest());
   assert.equal(response.status, 503);
   assert.equal(calls.created.length, 0);
+});
+
+test("a guest can order in a store that has set only NEXTAUTH_SECRET", async () => {
+  const saved = [process.env.GUEST_ORDER_TOKEN_SECRET, process.env.NEXTAUTH_SECRET];
+  delete process.env.GUEST_ORDER_TOKEN_SECRET;
+  process.env.NEXTAUTH_SECRET = "n".repeat(40);
+  try {
+    const { route, calls } = loadCheckout({ tokens: "real" });
+    const response = await route.POST(checkoutRequest());
+    assert.equal(response.status, 201);
+    assert.match((await response.json()).orderUrl, /^\/orders\/o1\?token=v1\.o1\.\d+\.[\w-]+$/);
+    assert.equal(calls.created.length, 1);
+  } finally {
+    for (const [index, name] of ["GUEST_ORDER_TOKEN_SECRET", "NEXTAUTH_SECRET"].entries()) {
+      if (saved[index] === undefined) delete process.env[name]; else process.env[name] = saved[index];
+    }
+  }
 });
 
 test("checkout passes the hashed client, survives email failures and maps the reservation cap to 429", async () => {
