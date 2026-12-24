@@ -14,6 +14,8 @@ export const useWishlist = create<WishlistState>((set, get) => ({
   isLoading: false,
   isInitialized: false,
   fetchWishlist: async () => {
+    // Every heart on the page asks for the list. One answer serves them all.
+    if (get().isLoading) return;
     set({ isLoading: true });
     try {
       const res = await fetch('/api/wishlist');
