@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 
 test("server sanitizer stays external even when test JSDOM uses a different version", () => {
   const config = require("../next.config.js");
-  assert.ok(config.experimental?.serverComponentsExternalPackages?.includes("isomorphic-dompurify"),
+  assert.ok(config.serverExternalPackages?.includes("isomorphic-dompurify"),
     "Bundling nested JSDOM relocates its default-stylesheet.css lookup into .next");
   // Resolve through the sanitizer, not through the development/test JSDOM.
   const sanitizerRequire = createRequire(require.resolve("isomorphic-dompurify"));

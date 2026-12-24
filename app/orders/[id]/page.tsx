@@ -14,13 +14,13 @@ import { verifyGuestOrderToken } from "@/lib/guest-order-token";
 import { CheckoutCartSync } from "@/components/shop/checkout-cart-sync";
 
 interface OrderDetailsPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
-  searchParams: {
+  }>;
+  searchParams: Promise<{
     success?: string;
     guest_token?: string;
-  };
+  }>;
 }
 
 const orderSelect = {
@@ -50,12 +50,14 @@ const orderSelect = {
   shippingAddress: true,
 } satisfies Prisma.OrderSelect;
 
-export default async function OrderDetailsPage({ params, searchParams }: OrderDetailsPageProps) {
+export default async function OrderDetailsPage(props: OrderDetailsPageProps) {
+  const { id } = await props.params;
+  const searchParams = await props.searchParams;
   const session = await auth();
   const isSuccess = searchParams.success === "true";
 
   let order = await db.order.findUnique({
-    where: { id: params.id },
+    where: { id },
     select: orderSelect,
   });
 
@@ -110,7 +112,7 @@ export default async function OrderDetailsPage({ params, searchParams }: OrderDe
 
         // Refresh order data after confirmation
           const updatedOrder = await db.order.findUnique({
-            where: { id: params.id },
+            where: { id },
             select: orderSelect,
         });
         if (updatedOrder) {

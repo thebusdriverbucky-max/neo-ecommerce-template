@@ -40,8 +40,9 @@ function stripeError(error: unknown): { code?: string; statusCode?: number; mess
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const session = await auth();
     if (!session?.user?.id || session.user.role !== "ADMIN") {
@@ -51,7 +52,7 @@ export async function POST(
     const body = await request.json().catch(() => ({}));
     const restock = Boolean(body && typeof body === "object" && (body as { restock?: unknown }).restock === true);
 
-    const order = await db.order.findUnique({ where: { id: params.id } });
+    const order = await db.order.findUnique({ where: { id } });
     if (!order) {
       return fail(404, "Order not found");
     }
@@ -130,7 +131,7 @@ export async function POST(
       return fail(409, "The Stripe payment does not match this order. Refund it from the Stripe Dashboard.");
     }
     logger.error("Order refund failed", {
-      orderId: params.id,
+      orderId: id,
       name: error instanceof Error ? error.name : undefined,
     });
     return fail(500, "Failed to refund the order");

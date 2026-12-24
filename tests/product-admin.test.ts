@@ -61,12 +61,12 @@ test("actual product POST/PUT enforce admin, validate, serialize Decimal and exp
   const { POST } = load("app/api/products/route.ts");
   const { PUT } = load("app/api/products/[id]/route.ts");
   const request = (body: unknown) => new Request("http://localhost/api/products", { method: "POST", body: JSON.stringify(body) });
-  for (const handler of [POST, (req: Request) => PUT(req, { params: { id: "product-1" } })]) {
+  for (const handler of [POST, (req: Request) => PUT(req, { params: Promise.resolve({ id: "product-1" }) })]) {
     assert.equal((await handler(request(valid))).status, 401);
   }
   assert.equal(writes, 0);
   role = "ADMIN";
-  for (const handler of [POST, (req: Request) => PUT(req, { params: { id: "product-1" } })]) {
+  for (const handler of [POST, (req: Request) => PUT(req, { params: Promise.resolve({ id: "product-1" }) })]) {
     const bad = await handler(request({ ...valid, stock: "1.5", image: "" }));
     assert.equal(bad.status, 400);
     assert.ok((await bad.json()).fieldErrors.stock);
@@ -79,11 +79,11 @@ test("actual product POST/PUT enforce admin, validate, serialize Decimal and exp
   assert.deepEqual(written.images, ["https://example.com/extra.png"]);
   assert.equal(written.stock, 0);
   assert.ok(paths.includes("/products"));
-  const restored = await PUT(request({ ...valid, isArchived: false, currency: "ATTACKER" }), { params: { id: "product-1" } });
+  const restored = await PUT(request({ ...valid, isArchived: false, currency: "ATTACKER" }), { params: Promise.resolve({ id: "product-1" }) });
   assert.equal(restored.status, 200);
   assert.equal(written.isArchived, false);
   assert.equal(written.currency, undefined);
-  for (const handler of [POST, (req: Request) => PUT(req, { params: { id: "product-1" } })]) {
+  for (const handler of [POST, (req: Request) => PUT(req, { params: Promise.resolve({ id: "product-1" }) })]) {
     failure = { code: "P2002", message: "sensitive database details" };
     const duplicate = await handler(request(valid));
     assert.equal(duplicate.status, 409);

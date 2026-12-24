@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import React from "react";
-import { act, Simulate } from "react-dom/test-utils";
+import React, { act } from "react";
+import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
 
 test("actual admin UI preserves errors/drafts, handles widget callbacks and saves only once", async () => {
@@ -60,11 +60,11 @@ test("actual admin UI preserves errors/drafts, handles widget callbacks and save
       assert.ok(found, `Missing button: ${label}`);
       return found;
     };
-    const click = async (label: string) => act(async () => { Simulate.click(button(label)); });
+    const click = async (label: string) => act(async () => { fire.click(button(label)); });
     const change = async (selector: string, value: string) => act(async () => {
       const input = container.querySelector(selector) as HTMLInputElement;
       assert.ok(input, selector);
-      Simulate.change(input, { target: { value } } as any);
+      fire.change(input, value);
     });
 
     delete process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
@@ -134,8 +134,8 @@ test("actual admin UI preserves errors/drafts, handles widget callbacks and save
     const before = requests.length;
     await act(async () => {
       const create = button("Create");
-      Simulate.click(create);
-      Simulate.click(create);
+      fire.click(create);
+      fire.click(create);
     });
     assert.equal(requests.length, before + 1);
     assert.equal(button("Loading...").disabled, true);

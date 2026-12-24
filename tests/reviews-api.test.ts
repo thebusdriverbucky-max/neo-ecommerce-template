@@ -50,7 +50,7 @@ function reviewsRoute(options: {
 
 const post = (route: any, body: unknown) =>
   route.POST(new Request("http://localhost/api/products/p1/reviews", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), {
-    params: { id: "p1" },
+    params: Promise.resolve({ id: "p1" }),
   });
 const names = (log: Array<[string, any]>) => log.map(([name]) => name);
 
@@ -125,7 +125,7 @@ test("a second review by the same user returns a friendly 409", async () => {
 
 const remove = (route: any, reviewId?: string) =>
   route.DELETE(new Request(`http://localhost/api/products/p1/reviews${reviewId ? `?reviewId=${reviewId}` : ""}`, { method: "DELETE" }), {
-    params: { id: "p1" },
+    params: Promise.resolve({ id: "p1" }),
   });
 
 test("review DELETE is admin-only and requires a review id", async () => {

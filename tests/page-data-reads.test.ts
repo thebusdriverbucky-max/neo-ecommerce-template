@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 import * as React from "react";
-import { act, Simulate } from "react-dom/test-utils";
+import { act } from "react";
+import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
 
 // Next.js renders pages with a React build that remembers the result of
-// `cache` functions until the request ends. The plain package in node_modules
-// has no `cache`, so this stand-in plays one request.
+// `cache` functions until the request ends. In the plain package in node_modules
+// `cache` remembers nothing, so this stand-in plays one request.
 function reactDuringOneRequest() {
   return {
     ...React,
@@ -56,7 +57,7 @@ test("layout, metadata and page share one read of the store settings", async () 
 test("settings are read again on every call outside a page render", async () => {
   const { db, reads } = databaseWithReadCounts();
   // Plain React, as in API routes, cron jobs and scripts.
-  const load = moduleLoader({ react: { ...React, cache: undefined }, "@/lib/db": { db, default: db } });
+  const load = moduleLoader({ "@/lib/db": { db, default: db } });
   const { getStoreSettings } = load("lib/store-settings.ts");
 
   await getStoreSettings();
@@ -80,8 +81,8 @@ test("a product page reads its product once for the page and its metadata", asyn
   });
   const page = load("app/(shop)/products/[slug]/page.tsx");
 
-  const metadata = await page.generateMetadata({ params: { slug: "chair" } });
-  await page.default({ params: { slug: "chair" } });
+  const metadata = await page.generateMetadata({ params: Promise.resolve({ slug: "chair" }) });
+  await page.default({ params: Promise.resolve({ slug: "chair" }) });
 
   assert.equal(metadata.title, "Chair");
   assert.equal(reads.product, 1);
@@ -147,10 +148,9 @@ test("signing in reaches the other open tabs of the store", async () => {
     await act(async () => { root.render(React.createElement(LoginContent)); });
     for (const [name, value] of [["email", "ann@example.test"], ["password", "long-password"]]) {
       const input = container.querySelector(`input[name=${name}]`);
-      input.value = value;
-      await act(async () => { Simulate.change(input); });
+      await act(async () => { fire.change(input, value); });
     }
-    const submit = () => act(async () => { Simulate.submit(container.querySelector("form")); await new Promise((done) => setTimeout(done, 50)); });
+    const submit = () => act(async () => { fire.submit(container.querySelector("form")); await new Promise((done) => setTimeout(done, 50)); });
 
     answer = "?error=CredentialsSignin&code=credentials";
     await submit();

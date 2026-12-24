@@ -68,7 +68,7 @@ function setup(options: {
   async function patch(body: unknown) {
     const response = await PATCH(
       new Request(`http://localhost/api/orders/${ORDER_ID}`, { method: "PATCH", body: typeof body === "string" ? body : JSON.stringify(body) }),
-      { params: { id: ORDER_ID } },
+      { params: Promise.resolve({ id: ORDER_ID }) },
     );
     return { status: response.status, body: await response.json() as Record<string, any> };
   }

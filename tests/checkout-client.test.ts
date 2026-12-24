@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
+import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
 import { calculateStorefrontTotals, freeShippingHint } from "../lib/discounts";
 import {
@@ -204,8 +205,7 @@ test("server error bodies surface their message; paid previous checkouts link to
 });
 
 test("CountrySelect emits ISO codes only, clears half-typed text and disabled restored countries", async () => {
-  const React = (await import("react")).default;
-  const { act, Simulate } = await import("react-dom/test-utils");
+  const { default: React, act } = await import("react");
   await withBrowser(async (dom) => {
     Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", { configurable: true, writable: true, value: true });
     const CountrySelect = moduleLoader({})("components/ui/CountrySelect").default;
@@ -229,15 +229,15 @@ test("CountrySelect emits ISO codes only, clears half-typed text and disabled re
       assert.equal(input.value, "Germany");
 
       // Half-typed text clears the value; the exact name resolves to the code.
-      await act(async () => { Simulate.change(input, { target: { value: "Germ" } } as any); });
+      await act(async () => { fire.change(input, "Germ"); });
       assert.deepEqual(emitted, [""]);
       await render("", ["Germany"]);
       emitted.length = 0;
-      await act(async () => { Simulate.change(input, { target: { value: "Germany" } } as any); });
+      await act(async () => { fire.change(input, "Germany"); });
       assert.deepEqual(emitted, ["DE"]);
 
       // Only enabled countries are offered in the list.
-      await act(async () => { Simulate.focus(input); Simulate.change(input, { target: { value: "" } } as any); });
+      await act(async () => { fire.focus(input); fire.change(input, ""); });
       assert.deepEqual(Array.from(container.querySelectorAll("li")).map((li: any) => li.textContent), ["Germany"]);
     } finally {
       await act(async () => root.unmount());

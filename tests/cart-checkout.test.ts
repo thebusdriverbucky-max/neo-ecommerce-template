@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import React from "react";
-import { act } from "react-dom/test-utils";
+import React, { act } from "react";
 import { moduleLoader } from "./helpers/load-module";
 
 test("confirmed checkout reconciles the persisted cart exactly once; unpaid returns preserve it", async () => {

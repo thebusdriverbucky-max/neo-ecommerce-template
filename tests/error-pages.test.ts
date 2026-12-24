@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import React from "react";
-import { act, Simulate } from "react-dom/test-utils";
+import React, { act } from "react";
+import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
 
 /** Shows an error page after a failed server render and presses its button. */
@@ -31,7 +31,7 @@ async function showAndTryAgain(file: string) {
     const text = container.textContent;
     const button = container.querySelector("button");
     const needsStylesheet = container.querySelector("[class]") !== null || !button.style.background;
-    await act(async () => { Simulate.click(button); });
+    await act(async () => { fire.click(button); });
     return { text, reloads, needsStylesheet };
   } finally {
     await act(async () => { root.unmount(); });

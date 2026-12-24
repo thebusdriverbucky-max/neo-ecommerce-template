@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import React from "react";
-import { act, Simulate } from "react-dom/test-utils";
+import React, { act } from "react";
+import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
 
 const PAGES = {
@@ -34,7 +34,7 @@ async function clickProviderButtons(file: string, providers: Record<string, unkn
     for (const button of container.querySelectorAll("button")) {
       if (button.closest("form")) continue;
       started.length = 0;
-      await act(async () => { Simulate.click(button); });
+      await act(async () => { fire.click(button); });
       results.push(started[0] ?? `"${button.textContent}" does nothing`);
     }
     return results;

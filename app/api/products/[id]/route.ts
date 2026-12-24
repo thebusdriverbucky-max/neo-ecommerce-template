@@ -21,11 +21,12 @@ function revalidateProductPaths(slug?: string) {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const product = await db.product.findUnique({
-      where: { id: params.id },
+      where: { id },
     });
 
     if (!product) {
@@ -44,8 +45,9 @@ export async function GET(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const session = await auth();
 
   if (session?.user?.role !== "ADMIN") {
@@ -64,13 +66,13 @@ export async function PUT(
     }
 
     const updatedProduct = await db.product.update({
-      where: { id: params.id },
+      where: { id },
       data: parsed.data,
     });
 
     // The admin may have raised the stock above the low-stock threshold.
     try {
-      await rearmLowStockAlerts(db, [params.id]);
+      await rearmLowStockAlerts(db, [id]);
     } catch (error) {
       console.error("Low stock alert re-arm failed:", error);
     }
@@ -88,8 +90,9 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const session = await auth();
 
   if (session?.user?.role !== "ADMIN") {
@@ -103,18 +106,18 @@ export async function DELETE(
     if (hardDelete) {
       // OrderItem.productId is RESTRICT: a product that was ever ordered can
       // only be archived, which keeps it in the order history.
-      const orderCount = await db.orderItem.count({ where: { productId: params.id } });
+      const orderCount = await db.orderItem.count({ where: { productId: id } });
       if (orderCount > 0) {
         return NextResponse.json({ error: inOrdersMessage(orderCount) }, { status: 409 });
       }
       const deleted = await db.product.delete({
-        where: { id: params.id },
+        where: { id },
       });
       revalidateProductPaths(deleted?.slug);
       return NextResponse.json({ message: "Product deleted permanently" }, { status: 200 });
     } else {
       const archived = await db.product.update({
-        where: { id: params.id },
+        where: { id },
         data: { isArchived: true },
       });
       revalidateProductPaths(archived?.slug);

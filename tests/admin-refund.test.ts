@@ -102,7 +102,7 @@ function setup(options: {
     const { POST } = load("app/api/orders/[id]/refund/route.ts");
     const response = await POST(
       new Request(`http://localhost/api/orders/${ORDER_ID}/refund`, { method: "POST", body: JSON.stringify(body) }),
-      { params: { id: ORDER_ID } },
+      { params: Promise.resolve({ id: ORDER_ID }) },
     );
     return { status: response.status, body: await response.json() as Record<string, any> };
   }

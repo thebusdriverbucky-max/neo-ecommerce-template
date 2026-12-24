@@ -16,12 +16,13 @@ function jsonError(error: string, status: number, extra?: Record<string, unknown
 
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const reviews = await db.review.findMany({
       where: {
-        productId: params.id,
+        productId: id,
       },
       include: {
         user: {
@@ -45,8 +46,9 @@ export async function GET(
 
 export async function POST(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const session = await auth();
 
@@ -78,7 +80,7 @@ export async function POST(
     const { rating, title, comment } = parsed.data;
 
     const product = await db.product.findUnique({
-      where: { id: params.id },
+      where: { id },
       select: { id: true, slug: true, isArchived: true },
     });
     if (!product) {
@@ -117,8 +119,9 @@ export async function POST(
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const session = await auth();
 
@@ -139,13 +142,13 @@ export async function DELETE(
     });
     // The review must belong to the product in the URL, otherwise the wrong
     // product's rating would be recalculated.
-    if (!review || review.productId !== params.id) {
+    if (!review || review.productId !== id) {
       return jsonError("Review not found for this product.", 404);
     }
 
     await db.$transaction(async (tx) => {
       await tx.review.delete({ where: { id: review.id } });
-      await recalculateProductRating(tx, params.id);
+      await recalculateProductRating(tx, id);
     });
 
     revalidatePath(`/products/${review.product.slug}`);

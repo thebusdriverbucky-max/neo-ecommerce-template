@@ -117,7 +117,7 @@ test("actual create/update/delete routes enforce auth and return useful validati
   const { POST } = load("app/api/discounts/route.ts");
   const { PUT, DELETE } = load("app/api/discounts/[id]/route.ts");
   const request = (body: unknown) => new Request("http://localhost/api/discounts", { method: "POST", body: JSON.stringify(body) });
-  const handlers = [POST, (req: Request) => PUT(req, { params: { id: "discount-1" } })];
+  const handlers = [POST, (req: Request) => PUT(req, { params: Promise.resolve({ id: "discount-1" }) })];
   for (const handler of handlers) assert.equal((await handler(request(valid))).status, 401);
   assert.equal(writes, 0);
   role = "ADMIN";
@@ -142,7 +142,7 @@ test("actual create/update/delete routes enforce auth and return useful validati
     assert.equal((await handler(new Request("http://localhost", { method: "POST", body: "{" }))).status, 400);
   }
   failure = { code: "P2025" };
-  assert.equal((await DELETE(request(valid), { params: { id: "missing" } })).status, 404);
+  assert.equal((await DELETE(request(valid), { params: Promise.resolve({ id: "missing" }) })).status, 404);
 });
 
 test("actual public routes normalize input and agree on expiry, validity, limits and clamping", async () => {

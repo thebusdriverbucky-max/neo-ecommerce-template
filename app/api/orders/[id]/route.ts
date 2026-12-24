@@ -27,8 +27,9 @@ function fail(status: number, error: string) {
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const session = await auth();
 
@@ -37,7 +38,7 @@ export async function PATCH(
     }
 
     const order = await db.order.findUnique({
-      where: { id: params.id },
+      where: { id },
     });
 
     if (!order) {
@@ -186,7 +187,7 @@ export async function PATCH(
     return NextResponse.json(updatedOrder);
   } catch (error) {
     logger.error("Order update failed", {
-      orderId: params.id,
+      orderId: id,
       name: error instanceof Error ? error.name : undefined,
     });
     return fail(500, "Failed to update order");

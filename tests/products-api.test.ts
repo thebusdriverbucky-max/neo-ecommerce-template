@@ -129,7 +129,7 @@ function deleteRoute(options: { orderItems?: number; deleteError?: unknown } = {
     calls,
     paths,
     remove: (hard: boolean) =>
-      DELETE(new Request(`http://localhost/api/products/p1${hard ? "?hard=true" : ""}`, { method: "DELETE" }), { params: { id: "p1" } }),
+      DELETE(new Request(`http://localhost/api/products/p1${hard ? "?hard=true" : ""}`, { method: "DELETE" }), { params: Promise.resolve({ id: "p1" }) }),
   };
 }
 
@@ -201,7 +201,7 @@ test("product PUT re-arms low-stock alerts after the stock was raised", async ()
     name: "Blue mug", slug: "blue-mug", description: "A very blue mug", price: 9.5, category: "Home", stock: 40,
     image: "https://res.cloudinary.com/test/image/upload/a.png", images: [], featured: false,
   };
-  const response = await PUT(new Request("http://localhost/api/products/p1", { method: "PUT", body: JSON.stringify(body) }), { params: { id: "p1" } });
+  const response = await PUT(new Request("http://localhost/api/products/p1", { method: "PUT", body: JSON.stringify(body) }), { params: Promise.resolve({ id: "p1" }) });
   assert.equal(response.status, 200);
   assert.deepEqual(updates, [{ where: { productId: { in: ["p1"] } }, data: { lastAlertAt: null } }]);
 });
