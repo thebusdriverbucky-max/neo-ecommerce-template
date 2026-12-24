@@ -26,7 +26,7 @@ Email can be disabled at runtime without breaking checkout or administrator assi
 
 - Checkout calculates prices, shipping, taxes and discounts on the server. The accepted total, currency and bank instructions are saved on the order. Later settings changes do not rewrite old payment instructions.
 - Stock is reserved for **seven days**. The customer sees an **awaiting payment** order with the amount, your bank details and the order number as the payment reference, not a payment receipt. They should save the order link; guest links are signed and expire after 30 days. Treat a guest link as private access to order details.
-- To stop abandoned checkouts from blocking your stock, one customer (account or email) can hold at most **3** unpaid orders at a time and one network at most **5**. Further checkouts get a clear "pay or wait" message.
+- To stop abandoned checkouts from blocking your stock, one customer (account or email) can hold at most **3** unpaid orders at a time and one network at most **20**. Further checkouts get a clear "pay or wait" message.
 
 ### Managing orders
 
@@ -199,7 +199,7 @@ took 1.8 s instead of 0.25 s.
 ### Unpaid orders
 
 An unpaid order holds its stock for seven days. One customer can hold 3 of them
-and one network 5, so an office or a mobile operator behind a single address
+and one network 20: an office or a mobile operator behind a single address
 shares that cap. Cancel orders that look wrong in **Admin → Orders** to free
 their stock earlier. Expired reservations are released by the next visitor: 100
 at once added about 0.1 s to one page view.

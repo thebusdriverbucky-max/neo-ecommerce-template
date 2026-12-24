@@ -447,14 +447,15 @@ test("open reservations are capped per customer and per client network", async (
 
   const network = (user: string, checkoutIpHash: string | null) =>
     place(db, { idempotencyKey: `request_${user}_1234`, actor: { userId: user, guestEmail: null }, checkoutIpHash });
-  for (const user of ["n1", "n2", "n3", "n4", "n5"]) await network(user, "hash-1");
-  await assert.rejects(() => network("n6", "hash-1"), /Too many unpaid orders from your network/);
-  await network("n7", "hash-2");
-  await network("n8", null);
+  // An office or a mobile operator can put many customers behind one address.
+  for (let customer = 1; customer <= 20; customer++) await network(`n${customer}`, "hash-1");
+  await assert.rejects(() => network("n21", "hash-1"), /Too many unpaid orders from your network/);
+  await network("n22", "hash-2");
+  await network("n23", null);
   const capped = db.state().orders.find((order: any) => order.userId === "n1");
   await move(db, capped.id, "CONFIRMED");
   assert.equal(db.state().orders.find((order: any) => order.id === capped.id).checkoutIpHash, null);
-  await network("n6", "hash-1");
+  await network("n21", "hash-1");
 });
 
 test("checkout only ships to enabled countries, including saved addresses", async () => {
