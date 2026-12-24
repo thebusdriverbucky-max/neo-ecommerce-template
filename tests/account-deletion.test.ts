@@ -104,10 +104,11 @@ test("deleteAccount requires a session", async () => {
 
 test("updateProfile validates the name and the new password", async () => {
   const { actions, steps } = loadActions();
-  await assert.rejects(() => actions.updateProfile({ name: "   " }), /Name must be between 1 and 50/);
-  await assert.rejects(() => actions.updateProfile({ name: "x".repeat(51) }), /Name must be between 1 and 50/);
-  await assert.rejects(() => actions.updateProfile({ currentPassword: "password123", newPassword: "short" }), /between 8 and 100/);
-  await assert.rejects(() => actions.updateProfile({ currentPassword: "password123", newPassword: "x".repeat(101) }), /between 8 and 100/);
+  const refusal = async (data: object) => (await actions.updateProfile(data)).error;
+  assert.match(await refusal({ name: "   " }), /Name must be between 1 and 50/);
+  assert.match(await refusal({ name: "x".repeat(51) }), /Name must be between 1 and 50/);
+  assert.match(await refusal({ currentPassword: "password123", newPassword: "short" }), /between 8 and 100/);
+  assert.match(await refusal({ currentPassword: "password123", newPassword: "x".repeat(101) }), /between 8 and 100/);
   assert.equal(steps.length, 0, "nothing is written for invalid input");
 });
 
