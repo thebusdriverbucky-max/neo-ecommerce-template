@@ -206,9 +206,9 @@ orders of magnitude: your hosting, region and traffic will differ.
 
 ### Traffic
 
-- **Pages:** one vCPU serves about 50 page views per second. Every view reads
+- **Pages:** one vCPU serves about 45 page views per second. Every view reads
   current prices and stock from the database (1–3 queries) and takes about
-  30 ms of CPU.
+  35 ms of CPU.
 - **Orders:** 10 orders per second, all paid at once, went through without
   errors. Customers reached the payment page in 0.4 s, 95% of them within
   0.5 s. One vCPU saturates at about 12 orders per second. 10 per second is
@@ -227,10 +227,11 @@ orders of magnitude: your hosting, region and traffic will differ.
   [RATE_LIMITING.md](./RATE_LIMITING.md).
 - **Product photos on your own server:** Vercel and Netlify resize photos for
   you, on other hosts the store does it. The first request for a photo in a new
-  size took 1–1.5 s of CPU, and the process grew to 900 MB of memory (photos of
-  2000 × 2000 px). Later visitors get the stored copy. Give the server at least
-  2 GB of memory. With the optional `sharp` package (0.35.6) it was 0.3 s and
-  400 MB; if you install it, keep it updated.
+  size took about 0.3 s of CPU (photos of 2000 × 2000 px). Later visitors get
+  the stored copy.
+- **Memory on your own server:** the store used 230 MB after the start, about
+  400 MB while it resized photos and 660 MB in the rush of visitors above.
+  Building it took 1.1 GB. Give the server at least 2 GB.
 
 ### Data growth
 
@@ -259,7 +260,7 @@ page.
 | --- | --- | --- |
 | Resend | 100 emails per day, 3,000 per month, 10 requests per second | A paid order sends two emails (customer and store), shipping and delivery one more each, so the free plan covers about 25–50 orders per day. A refused email is tried three times within a few seconds and is not sent later. 15 orders paid in the same second lost no emails, 25 lost about a third of them. Move to a paid plan (Pro: 50,000 emails per month, no daily cap) before you take daily orders. |
 | Neon (PostgreSQL) | 100 compute hours per month, 1 GB storage | The database suspends after 5 minutes without queries. A store that gets visits all day (customers, search crawlers, uptime monitors) keeps it awake: the smallest size running all month uses about 180 compute hours, so compute stops before the month ends. 1 GB holds roughly 600,000 orders. Use a paid plan in production. |
-| Vercel | Hobby: non-commercial use only; 1 million function invocations, 4 hours of active CPU and 5,000 image transformations per month; cron once a day | Use Pro or another commercially permitted host for a business. The free plan covers very roughly 300,000 page views a month. Each product photo is prepared in 4–6 sizes, so about 1,000 photos use up the free transformations, and new photos then stop loading. |
+| Vercel | Hobby: non-commercial use only; 1 million function invocations, 4 hours of active CPU and 5,000 image transformations per month; cron once a day | Use Pro or another commercially permitted host for a business. The free plan covers very roughly 250,000 page views a month. Each product photo is prepared in 4–6 sizes, so about 1,000 photos use up the free transformations, and new photos then stop loading. |
 | Stripe | Live mode: 100 requests per second | One Checkout Session per order, so this is not a practical limit. Do not load-test against Stripe. |
 | Upstash (optional) | 500,000 commands per month | Only used when you configure it, for exact rate limits across several servers. |
 
@@ -301,6 +302,13 @@ automatically (`prisma migrate deploy`), so no manual database step is needed.
   accounting records stay intact.
 - Order numbers now come from an atomic per-year counter, which prevents
   duplicate numbers under concurrent checkouts.
+
+The store now runs on Next.js 15 and React 19. After you pull this release into an
+existing copy, run `npm ci` before you start or build it. In pages and API
+routes that you added yourself, `params` and `searchParams` are now promises:
+write `const { slug } = await params`. The
+[Next.js upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-15)
+lists the other changes.
 
 ## License Configuration
 
