@@ -84,7 +84,7 @@ Store name, support email and currency are managed in **Admin → Settings**. Th
 
 This release adds the migration `20261025130000_lite_order_integrity`. The normal build applies it automatically (`prisma migrate deploy`); no manual database step is needed. It is additive and repeatable: orders and addresses are detached instead of deleted with an account, a nullable `checkoutIpHash` column backs the reservation limit, and the free-shipping threshold may be empty (= disabled). Existing values are unchanged.
 
-The store now runs on Next.js 15 and React 19. After you pull this release into an existing copy, run `npm ci` before you start or build it. In pages and API routes that you added yourself, `params` and `searchParams` are now promises: write `const { slug } = await params`. The [Next.js upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-15) lists the other changes.
+The store now runs on Next.js 15 and React 19. After you pull this release into an existing copy, run `npm ci` before you start or build it. In pages and API routes that you added yourself, `params` and `searchParams` are now promises: write `const { slug } = await params`. `npm run dev` now uses Turbopack: a `webpack` setting of your own in `next.config.js` does not apply there. The [Next.js upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-15) lists the other changes.
 
 ## Redeploys and your data
 
