@@ -83,7 +83,8 @@ export default async function RootLayout({
           </SettingsProvider>
         </SessionProvider>
         <CookieBanner />
-        <Analytics />
+        {/* Only Vercel has the script. On another host every visit would cost a "not found" page. */}
+        {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>
   );

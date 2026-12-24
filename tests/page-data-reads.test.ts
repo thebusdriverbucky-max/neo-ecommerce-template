@@ -88,30 +88,47 @@ test("a product page reads its product once for the page and its metadata", asyn
   assert.equal(reads.product, 1);
 });
 
+const SessionProvider = () => null;
+const Analytics = () => null;
+
+/** Renders the frame of every page and returns a function that finds a component in it. */
+async function frame(session: unknown = null) {
+  const { db } = databaseWithReadCounts();
+  const nothing = () => null;
+  const { default: RootLayout } = moduleLoader({
+    react: reactDuringOneRequest(),
+    "@/lib/db": { db, default: db },
+    "@/lib/auth": { auth: async () => session },
+    "next/font/google": { Inter: () => ({ className: "inter" }) },
+    "./globals.css": {},
+    "next-auth/react": { SessionProvider },
+    "@vercel/analytics/react": { Analytics },
+    "@/components/layout/navbar": { Navbar: nothing },
+    "@/components/layout/footer": { Footer: nothing },
+    "@/components/layout/CookieBanner": { CookieBanner: nothing },
+    "@/components/providers/settings-provider": { SettingsProvider: nothing },
+  })("app/layout.tsx");
+  const page = await RootLayout({ children: null });
+  const find = (type: unknown, element: any = page): any => element?.type === type
+    ? element
+    : [element?.props?.children].flat().map((child) => child && find(type, child)).find(Boolean);
+  return find;
+}
+
 test("every page tells the browser who is signed in, so the browser does not ask", async () => {
   const customer = { user: { id: "u1", name: "Ann", role: "CUSTOMER" }, expires: "2099-01-01T00:00:00.000Z" };
-  const nothing = () => null;
   for (const session of [null, customer]) {
-    const { db } = databaseWithReadCounts();
-    const SessionProvider = () => null;
-    const { default: RootLayout } = moduleLoader({
-      react: reactDuringOneRequest(),
-      "@/lib/db": { db, default: db },
-      "@/lib/auth": { auth: async () => session },
-      "next/font/google": { Inter: () => ({ className: "inter" }) },
-      "./globals.css": {},
-      "next-auth/react": { SessionProvider },
-      "@/components/layout/navbar": { Navbar: nothing },
-      "@/components/layout/footer": { Footer: nothing },
-      "@/components/layout/CookieBanner": { CookieBanner: nothing },
-      "@/components/providers/settings-provider": { SettingsProvider: nothing },
-    })("app/layout.tsx");
-
-    const find = (element: any): any => element?.type === SessionProvider
-      ? element
-      : [element?.props?.children].flat().map((child) => child && find(child)).find(Boolean);
-    assert.deepEqual(find(await RootLayout({ children: null })).props.session, session);
+    assert.deepEqual((await frame(session))(SessionProvider).props.session, session);
   }
+});
+
+test("the analytics script is asked for on Vercel only: no other host has it", async (t) => {
+  const vercel = process.env.VERCEL;
+  t.after(() => { if (vercel === undefined) delete process.env.VERCEL; else process.env.VERCEL = vercel; });
+  process.env.VERCEL = "1";
+  assert.ok((await frame())(Analytics));
+  delete process.env.VERCEL;
+  assert.equal((await frame())(Analytics), undefined);
 });
 
 test("signing in reaches the other open tabs of the store", async () => {
