@@ -65,7 +65,7 @@ export const useCart = create<CartStore>()(
               ),
             };
           }
-          return { items: [...state.items, { ...item, quantity: 1 }] };
+          return { items: [...state.items, { ...item, quantity: Math.min(item.quantity, item.stock) }] };
         });
       },
       removeItem: (productId) =>
