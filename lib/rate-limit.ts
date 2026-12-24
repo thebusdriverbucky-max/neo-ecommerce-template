@@ -1,7 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { redis } from "./redis";
 import { logger } from "./logger";
-import { ANONYMOUS_CLIENT } from "./request-identity";
+import { ANONYMOUS_CLIENT, UNVERIFIED_CLIENT } from "./request-identity";
 
 export type RateLimitResult = {
   success: boolean;
@@ -29,9 +29,9 @@ const policies = {
 } as const;
 export type RateLimitType = keyof typeof policies;
 
-// Visitors whose IP address is unknown are counted together. With the normal
-// limits a few of them would lock everybody else out, so the shared allowance
-// is larger: it only stops floods.
+// Visitors whose IP address is unknown or uncertain are counted together. With
+// the normal limits a few of them would lock everybody else out, so the shared
+// allowance is larger: it only stops floods.
 const SHARED_ALLOWANCE = 20;
 
 const MAX_LOCAL_COUNTERS = 10_000;
@@ -71,7 +71,7 @@ function countLocally(key: string, type: RateLimitType, limit: number, duration:
   return { success, remaining: limit - counter.count, limit, reset: counter.reset };
 }
 
-export async function checkRateLimit(identifier: string, type: RateLimitType): Promise<RateLimitResult> {
+async function count(identifier: string, type: RateLimitType): Promise<RateLimitResult> {
   const policy = policies[type];
   if (!policy) return unavailable(type, "Unknown rate limit");
   const [perVisitor, duration] = policy;
@@ -99,4 +99,11 @@ export async function checkRateLimit(identifier: string, type: RateLimitType): P
   } catch (error: any) {
     return unavailable(type, "Rate limiter unavailable", error?.code);
   }
+}
+
+export async function checkRateLimit(identifier: string, type: RateLimitType): Promise<RateLimitResult> {
+  const own = await count(identifier, type);
+  // Whoever makes up a new address for every request still stays within the
+  // allowance that visitors without a known address share.
+  return own.success && identifier.startsWith(UNVERIFIED_CLIENT) ? count(ANONYMOUS_CLIENT, type) : own;
 }

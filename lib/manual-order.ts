@@ -18,7 +18,7 @@ export class OrderConfigurationError extends Error {}
 export class OrderLimitError extends Error {}
 
 // Unpaid orders hold stock for days, so they are capped per customer and per
-// hashed client IP, when the address is known. Works without Redis.
+// hashed client IP, when the address is certain. Works without Redis.
 export const MAX_OPEN_RESERVATIONS_PER_CUSTOMER = 3;
 export const MAX_OPEN_RESERVATIONS_PER_CLIENT = 5;
 

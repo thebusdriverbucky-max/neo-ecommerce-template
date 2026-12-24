@@ -3,6 +3,8 @@ import { BlockList, isIP } from "node:net";
 import { logger } from "@/lib/logger";
 
 export const ANONYMOUS_CLIENT = "anonymous";
+/** Starts the identifier of a visitor whose address may be made up. */
+export const UNVERIFIED_CLIENT = "unverified:";
 
 function networks(...ranges: string[]): BlockList {
   const list = new BlockList();
@@ -35,36 +37,47 @@ function contains(list: BlockList, address: string): boolean {
   return list.check(address, isIP(address) === 6 ? "ipv6" : "ipv4");
 }
 
-/** The address in one header, or null when it holds no valid IP address. */
-function addressIn(headers: Headers, name: string, entry: "first" | "last"): string | null {
-  const value = headers.get(name)?.split(",").at(entry === "first" ? 0 : -1)?.trim() ?? "";
-  const address = value.replace(/^::ffff:(?=\d+\.)/i, "");
-  return isIP(address) && !address.includes("%") ? address : null;
+/** A header can list several addresses; null stands for an entry that is none. */
+function addressesIn(headers: Headers, name: string): Array<string | null> {
+  return (headers.get(name)?.split(",") ?? []).map((entry) => {
+    const address = entry.trim().replace(/^::ffff:(?=\d+\.)/i, "");
+    return isIP(address) && !address.includes("%") ? address : null;
+  });
 }
 
 /**
  * The address that connected to this deployment's own proxy. A visitor can
  * send any header, so only the one that proxy writes itself is read.
+ * Undefined on a host that is not known.
  */
-function connectingAddress(headers: Headers): string | null {
+function connectingAddress(headers: Headers): string | null | undefined {
+  // Proxies append to a header; earlier entries come from the visitor.
+  const last = (name: string) => addressesIn(headers, name).at(-1) ?? null;
   const configured = process.env.CLIENT_IP_HEADER?.trim();
-  if (configured) {
-    // Proxies append to X-Forwarded-For; earlier entries come from the visitor.
-    return /^[\w-]+$/.test(configured) ? addressIn(headers, configured, "last") : null;
-  }
-  if (process.env.VERCEL === "1") return addressIn(headers, "x-vercel-forwarded-for", "first");
+  if (configured) return /^[\w-]+$/.test(configured) ? last(configured) : null;
+  if (process.env.VERCEL === "1") return addressesIn(headers, "x-vercel-forwarded-for")[0] ?? null;
   // Netlify announces itself only while building: see next.config.js.
-  if (process.env.BUILD_PLATFORM === "netlify") return addressIn(headers, "x-nf-client-connection-ip", "last");
-  if (process.env.COOLIFY_RESOURCE_UUID) return addressIn(headers, "x-forwarded-for", "last");
-  return null;
+  if (process.env.BUILD_PLATFORM === "netlify") return last("x-nf-client-connection-ip");
+  if (process.env.COOLIFY_RESOURCE_UUID) return last("x-forwarded-for");
+  return undefined;
 }
 
-function visitorAddress(headers: Headers): string | null {
-  const address = connectingAddress(headers);
+function verifiedAddress(headers: Headers, address: string | null): string | null {
   if (!address || contains(PRIVATE_NETWORKS, address)) return null;
   // Behind Cloudflare's proxy many visitors share its addresses. The header is
   // only believed because the connection really came from Cloudflare.
-  return contains(CLOUDFLARE_NETWORKS, address) ? addressIn(headers, "cf-connecting-ip", "last") : address;
+  return contains(CLOUDFLARE_NETWORKS, address) ? addressesIn(headers, "cf-connecting-ip").at(-1) ?? null : address;
+}
+
+/**
+ * On any other host the address stands in one of these headers, but nobody can
+ * say whether a proxy or the visitor wrote it. It tells honest visitors apart.
+ */
+function reportedAddress(headers: Headers): string | null {
+  // DigitalOcean writes its own server into X-Forwarded-For.
+  return ["do-connecting-ip", "cf-connecting-ip", "x-forwarded-for", "x-real-ip"]
+    .flatMap((name) => addressesIn(headers, name))
+    .find((address) => address && !contains(PRIVATE_NETWORKS, address) && !contains(CLOUDFLARE_NETWORKS, address)) ?? null;
 }
 
 /** One home or office gets a whole /64 network of IPv6 addresses. */
@@ -77,20 +90,28 @@ function ipv6Network(address: string): string {
 let warned = false;
 
 /**
- * Identifies a visitor for rate limits by the IP address the hosting platform
- * reports, or returns ANONYMOUS_CLIENT when it is not known. Vercel, Netlify,
- * Coolify and a Cloudflare proxy in front of them are recognised; other hosts
- * need CLIENT_IP_HEADER (see README.md).
+ * Identifies a visitor for rate limits by IP address. Vercel, Netlify, Coolify
+ * and a Cloudflare proxy in front of them are recognised, and there the address
+ * is certain. On other hosts it is marked with UNVERIFIED_CLIENT, unless
+ * CLIENT_IP_HEADER is set (see README.md). Without any address the visitor is
+ * ANONYMOUS_CLIENT.
  */
 export function getTrustedClientIdentifier(request: Request): string {
-  const address = visitorAddress(request.headers);
-  if (address) return isIP(address) === 6 ? ipv6Network(address) : address;
+  const connecting = connectingAddress(request.headers);
+  const known = connecting !== undefined;
+  const address = known ? verifiedAddress(request.headers, connecting) : reportedAddress(request.headers);
+  if (address) return `${known ? "" : UNVERIFIED_CLIENT}${isIP(address) === 6 ? ipv6Network(address) : address}`;
 
   if (!warned && process.env.NODE_ENV === "production") {
     warned = true;
     logger.warn("Visitor IP address unknown: all visitors share one rate limit. Set CLIENT_IP_HEADER, see README.md");
   }
   return ANONYMOUS_CLIENT;
+}
+
+/** Whether the visitor's address is certain enough to refuse an order because of it. */
+export function isVerifiedClient(identifier: string): boolean {
+  return identifier !== ANONYMOUS_CLIENT && !identifier.startsWith(UNVERIFIED_CLIENT);
 }
 
 /**
@@ -100,7 +121,7 @@ export function getTrustedClientIdentifier(request: Request): string {
  * is configured.
  */
 export function hashClientIdentifier(identifier: string): string | null {
-  if (!identifier || identifier === ANONYMOUS_CLIENT) return null;
+  if (!identifier || !isVerifiedClient(identifier)) return null;
   const secret = process.env.GUEST_ORDER_TOKEN_SECRET || process.env.NEXTAUTH_SECRET;
   if (!secret) return null;
   return createHmac("sha256", secret).update(`checkout-client:${identifier}`).digest("hex");

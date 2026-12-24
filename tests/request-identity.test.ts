@@ -21,8 +21,16 @@ const forged = {
   "cf-connecting-ip": "198.51.100.5",
 };
 
-test("no header is believed on an unknown host", () => {
-  assert.equal(identify(forged), "anonymous");
+test("an unknown host: the reported address tells visitors apart, but counts as uncertain", () => {
+  const visitor = "unverified:203.0.113.7";
+  assert.equal(identify({ "x-forwarded-for": "203.0.113.7" }), visitor);
+  assert.equal(identify({ "x-forwarded-for": "203.0.113.7, 198.51.100.9, 10.0.0.4" }), visitor);
+  assert.equal(identify({ "x-real-ip": "203.0.113.7" }), visitor);
+  assert.equal(identify({ "x-forwarded-for": "198.51.100.9", "do-connecting-ip": "203.0.113.7" }), visitor, "DigitalOcean");
+  assert.equal(identify({ "x-forwarded-for": "172.70.1.9", "cf-connecting-ip": "203.0.113.7" }), visitor, "Cloudflare");
+  // Next.js writes the connection itself when no proxy did. In a container that is the container's network.
+  assert.equal(identify({ "x-forwarded-for": "::ffff:172.18.0.1" }), "anonymous");
+  assert.equal(identify({}), "anonymous");
 });
 
 test("Vercel: only the address written by Vercel counts", () => {
@@ -51,6 +59,8 @@ test("Coolify: the proxy adds the real address at the end of X-Forwarded-For", (
   process.env.COOLIFY_RESOURCE_UUID = "resource";
   assert.equal(identify({ ...forged, "x-forwarded-for": "203.0.113.7" }), "203.0.113.7");
   assert.equal(identify({ ...forged, "x-forwarded-for": "198.51.100.1, 203.0.113.7" }), "203.0.113.7");
+  // Only the last entry comes from the proxy. When it is unreadable, the ones before it are no substitute.
+  assert.equal(identify({ "x-forwarded-for": "198.51.100.1, unknown" }), "anonymous");
 });
 
 test("CLIENT_IP_HEADER names the header of any other proxy", () => {

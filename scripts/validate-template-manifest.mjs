@@ -34,6 +34,9 @@ assert.equal(manifest.environment.find(entry => entry.name === 'LICENSE_PRODUCT'
 
 // Set by the hosting platform or by next.config.js, never by the buyer.
 const platformVariables = ['VERCEL', 'COOLIFY_RESOURCE_UUID', 'BUILD_PLATFORM'];
+// Extra for a self-managed proxy, explained in README.md. The store works
+// without it everywhere, so buyers do not find it among their settings.
+const advancedVariables = ['CLIENT_IP_HEADER'];
 
 function scan(directory) {
   for (const file of readdirSync(directory, { withFileTypes: true })) {
@@ -41,7 +44,7 @@ function scan(directory) {
     if (file.isDirectory()) scan(name);
     else if (/\.(?:ts|tsx|js|mjs)$/.test(name)) {
       for (const match of readFileSync(name, 'utf8').matchAll(/process\.env\.([A-Z0-9_]+)/g)) {
-        assert.ok(names.has(match[1]) || ['NODE_ENV', 'ALLOW_DEMO_RESET', ...platformVariables].includes(match[1]), `${name}: undocumented contract variable ${match[1]}`);
+        assert.ok(names.has(match[1]) || ['NODE_ENV', 'ALLOW_DEMO_RESET', ...platformVariables, ...advancedVariables].includes(match[1]), `${name}: undocumented contract variable ${match[1]}`);
       }
     }
   }
