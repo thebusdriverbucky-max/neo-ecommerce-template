@@ -1,5 +1,7 @@
 // File: next.config.js
 
+const { PHASE_PRODUCTION_BUILD } = require("next/constants");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: {
@@ -32,4 +34,12 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+module.exports = (phase) => {
+  if (phase === PHASE_PRODUCTION_BUILD) {
+    // The build downloads the Inter font from Google. Node.js gives up on an
+    // address after 250 ms: too short while the bundler keeps the process busy,
+    // and then the whole build fails.
+    require("node:net").setDefaultAutoSelectFamilyAttemptTimeout(5_000);
+  }
+  return nextConfig;
+};

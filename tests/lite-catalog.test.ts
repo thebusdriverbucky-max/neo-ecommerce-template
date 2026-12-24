@@ -3,6 +3,7 @@ import test from "node:test";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import React, { act } from "react";
 import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
@@ -287,7 +288,7 @@ test("StoreImage renders unknown hosts unoptimized and lets callers override", (
 });
 
 test("next.config.js shares the image host list and shop components use StoreImage", () => {
-  const nextConfig = createRequire(import.meta.url)(path.join(root, "next.config.js"));
+  const nextConfig = createRequire(import.meta.url)(path.join(root, "next.config.js"))(PHASE_PRODUCTION_BUILD);
   assert.deepEqual(nextConfig.images.remotePatterns, imageHosts);
   assert.equal(nextConfig.images.domains, undefined);
   for (const file of [
