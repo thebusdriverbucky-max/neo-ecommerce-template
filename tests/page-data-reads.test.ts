@@ -131,6 +131,10 @@ test("the analytics script is asked for on Vercel only: no other host has it", a
   assert.equal((await frame())(Analytics), undefined);
 });
 
+test("Next.js knows about the smooth scrolling in globals.css, so a new page opens at its top at once", async () => {
+  assert.equal((await frame())("html").props["data-scroll-behavior"], "smooth");
+});
+
 test("signing in reaches the other open tabs of the store", async () => {
   const { JSDOM } = createRequire(import.meta.url)("jsdom");
   const dom = new JSDOM('<div id="root"></div>', { url: "https://store.example.test/login" });
