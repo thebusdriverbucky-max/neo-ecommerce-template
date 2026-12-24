@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { toast } from 'sonner';
-import { Edit, Eye, EyeOff, Plus, Upload } from 'lucide-react';
-import { CldUploadWidget } from 'next-cloudinary';
+import { Edit, Eye, EyeOff, Plus } from 'lucide-react';
+import { ProductImageUpload } from '@/components/admin/product-image-upload';
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD'];
 
@@ -257,26 +257,7 @@ export default function SettingsPage() {
                     placeholder="https://i.imgur.com/..."
                     className="flex-1"
                   />
-                  <CldUploadWidget
-                    uploadPreset={process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET}
-                    onSuccess={(result: any) => {
-                      if (result.info?.secure_url) {
-                        setValue('faviconUrl', result.info.secure_url);
-                      }
-                    }}
-                  >
-                    {({ open }) => (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => open()}
-                        className="gap-2"
-                      >
-                        <Upload className="w-4 h-4" />
-                        Upload
-                      </Button>
-                    )}
-                  </CldUploadWidget>
+                  <ProductImageUpload onUpload={url => setValue('faviconUrl', url, { shouldDirty: true })} />
                 </div>
                 {fieldError('faviconUrl')}
                 <p className="text-xs text-gray-400">Recommended: 32x32 or 64x64 PNG/ICO</p>
@@ -290,26 +271,7 @@ export default function SettingsPage() {
                     placeholder="https://res.cloudinary.com/..."
                     className="flex-1"
                   />
-                  <CldUploadWidget
-                    uploadPreset={process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET}
-                    onSuccess={(result: any) => {
-                      if (result.info?.secure_url) {
-                        setValue('ogImageUrl', result.info.secure_url);
-                      }
-                    }}
-                  >
-                    {({ open }) => (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => open()}
-                        className="gap-2"
-                      >
-                        <Upload className="w-4 h-4" />
-                        Upload
-                      </Button>
-                    )}
-                  </CldUploadWidget>
+                  <ProductImageUpload onUpload={url => setValue('ogImageUrl', url, { shouldDirty: true })} />
                 </div>
                 {fieldError('ogImageUrl')}
                 <p className="text-xs text-gray-400">Recommended: 1200x630 PNG/JPG for social sharing</p>
