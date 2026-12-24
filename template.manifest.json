@@ -333,21 +333,6 @@
         "type": "email"
       },
       "defaultAvailable": true
-    },
-    {
-      "name": "NEXT_PUBLIC_GA_ID",
-      "required": false,
-      "feature": "google-analytics",
-      "secret": false,
-      "scope": "client",
-      "valueGroup": null,
-      "description": "Reserved analytics wrapper identifier; setting this alone does not install Google Analytics.",
-      "providerDocsUrl": "https://support.google.com/analytics/answer/9539598",
-      "validation": {
-        "type": "string",
-        "pattern": "^G-[A-Z0-9]+$"
-      },
-      "defaultAvailable": false
     }
   ],
   "aliases": [
