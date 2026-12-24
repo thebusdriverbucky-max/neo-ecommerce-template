@@ -52,7 +52,7 @@ export function ProductImageUpload({ onUpload, disabled, label = "Upload" }: Pro
           }
           onUploadRef.current(url);
           setError("");
-          setStatus("Image added to the form. Save the product to keep it.");
+          setStatus("Image added to the form. Save to keep it.");
         }}
       >
         {({ open, isLoading }) => (
