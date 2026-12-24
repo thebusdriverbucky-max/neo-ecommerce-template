@@ -105,7 +105,7 @@
       "secret": true,
       "scope": "server",
       "valueGroup": null,
-      "description": "NextAuth session signing secret; also the fallback guest-order token secret.",
+      "description": "NextAuth session signing secret. Also signs the links that guests get to their orders.",
       "providerDocsUrl": "https://authjs.dev/getting-started/deployment",
       "validation": { "type": "string", "minLength": 32 },
       "defaultAvailable": false
@@ -169,18 +169,6 @@
       "providerDocsUrl": null,
       "validation": { "type": "email" },
       "defaultAvailable": false
-    },
-    {
-      "name": "GUEST_ORDER_TOKEN_SECRET",
-      "required": false,
-      "feature": "guest-orders",
-      "secret": true,
-      "scope": "server",
-      "valueGroup": null,
-      "description": "Optional independently rotatable guest-order access-token secret; falls back to NEXTAUTH_SECRET.",
-      "providerDocsUrl": null,
-      "validation": { "type": "string", "minLength": 32 },
-      "defaultAvailable": true
     },
     {
       "name": "STRIPE_SECRET_KEY",

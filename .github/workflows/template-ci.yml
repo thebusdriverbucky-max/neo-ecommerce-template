@@ -30,7 +30,6 @@ jobs:
       DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@127.0.0.1:5432/template_ci?schema=public
       NEXTAUTH_URL: http://localhost:3000
       NEXTAUTH_SECRET: ci-nextauth-secret-at-least-32-characters
-      GUEST_ORDER_TOKEN_SECRET: ci-guest-order-secret-at-least-32-characters
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       STRIPE_SECRET_KEY: sk_test_ci_placeholder

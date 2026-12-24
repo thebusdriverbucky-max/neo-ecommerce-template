@@ -311,6 +311,10 @@ write `const { slug } = await params`. `npm run dev` now uses Turbopack: a
 [Next.js upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-15)
 lists the other changes.
 
+`GUEST_ORDER_TOKEN_SECRET` is no longer in `.env.example`: `NEXTAUTH_SECRET` signs
+the links that guests get to their orders. If your store already has the
+variable, keep it, so that the links in emails you have already sent stay valid.
+
 ## License Configuration
 
 All configuration values (including `LICENSE_KEY`, `LICENSE_PRODUCT`, or any other license-related keys) will be sent directly to your email address immediately after purchase. Simply paste them into your environment variables when configuring the project!

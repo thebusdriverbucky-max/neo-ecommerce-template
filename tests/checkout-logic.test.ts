@@ -145,6 +145,23 @@ test("accepts only the signed guest token stored for the order", () => {
   }
 });
 
+test("NEXTAUTH_SECRET is enough for guest order links", () => {
+  const names = ["GUEST_ORDER_TOKEN_SECRET", "NEXTAUTH_SECRET"] as const;
+  const saved = names.map((name) => process.env[name]);
+  try {
+    delete process.env.GUEST_ORDER_TOKEN_SECRET;
+    process.env.NEXTAUTH_SECRET = "sign-in-secret-with-more-than-32-characters";
+    const expiresAt = new Date(Date.now() + 60_000);
+    const token = createGuestOrderToken("order_1", expiresAt);
+    assert.equal(verifyGuestOrderToken(token, "order_1", hashGuestOrderToken(token), expiresAt), true);
+  } finally {
+    names.forEach((name, index) => {
+      if (saved[index] === undefined) delete process.env[name];
+      else process.env[name] = saved[index];
+    });
+  }
+});
+
 test("does not need Upstash", async () => {
   const previousUrl = process.env.UPSTASH_REDIS_REST_URL;
   const previousToken = process.env.UPSTASH_REDIS_REST_TOKEN;
