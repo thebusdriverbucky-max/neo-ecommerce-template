@@ -5,7 +5,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { catalogQueryString, EMPTY_CATALOG_FILTERS, readCatalogState } from "@/lib/product-catalog";
 
-export function SearchInput() {
+interface SearchInputProps {
+  className?: string;
+  onSearch?: () => void;
+}
+
+export function SearchInput({ className = "", onSearch }: SearchInputProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -27,18 +32,21 @@ export function SearchInput() {
     e.preventDefault();
     const query = catalogQueryString({ ...applied, search: searchQuery }, 1);
     router.push(query ? `/products?${query}` : "/products");
+    onSearch?.();
   };
 
   return (
-    <form onSubmit={handleSearch} className="relative hidden md:block w-64 lg:w-80">
+    <form role="search" onSubmit={handleSearch} className={`relative ${className}`}>
       <input
-        type="text"
+        type="search"
+        enterKeyHint="search"
+        aria-label="Search products"
         placeholder="Search products..."
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        className="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        className="w-full appearance-none pl-10 pr-4 py-2 rounded-full border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
       />
-      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
     </form>
   );
 }
