@@ -1,35 +1,32 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { catalogQueryString, EMPTY_CATALOG_FILTERS, readCatalogState } from "@/lib/product-catalog";
 
 export function SearchInput() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState("");
+  // Only the address of the catalogue holds filters. What other pages have there
+  // must not travel along, for example the token that opens a guest's order.
+  const applied = pathname === "/products" ? readCatalogState(searchParams).filters : EMPTY_CATALOG_FILTERS;
+  const [searchQuery, setSearchQuery] = useState(applied.search);
+  const lastApplied = useRef(applied.search);
 
+  // Follow the address (Back button, the catalogue's own field, another page),
+  // unless the visitor has typed something new in the meantime.
   useEffect(() => {
-    // Sync local state with URL search param
-    const query = searchParams.get("search");
-    if (query) {
-      setSearchQuery(query);
-    }
-  }, [searchParams]);
+    const before = lastApplied.current;
+    lastApplied.current = applied.search;
+    setSearchQuery((text) => (text.trim() === before ? applied.search : text));
+  }, [applied.search]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-
-    const params = new URLSearchParams(searchParams.toString());
-
-    if (searchQuery.trim()) {
-      params.set("search", searchQuery.trim());
-    } else {
-      params.delete("search");
-    }
-
-    // Always navigate to products page with the search query
-    router.push(`/products?${params.toString()}`);
+    const query = catalogQueryString({ ...applied, search: searchQuery }, 1);
+    router.push(query ? `/products?${query}` : "/products");
   };
 
   return (
@@ -45,4 +42,3 @@ export function SearchInput() {
     </form>
   );
 }
-
