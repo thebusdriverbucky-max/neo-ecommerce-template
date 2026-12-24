@@ -3,6 +3,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 
+const FILTER_DEBOUNCE_MS = 400;
+
 export function WishlistFilters() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -10,14 +12,19 @@ export function WishlistFilters() {
   const [q, setQ] = useState(searchParams.get("q") || "");
   const [sort, setSort] = useState(searchParams.get("sort") || "desc");
 
-  // Update URL when filters change
+  // Update URL when filters change. Not when the page opens: that loads the list
+  // twice, and the visitor has to go back twice to leave the page.
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (sort) params.set("sort", sort);
-
-    router.push(`/wishlist?${params.toString()}`);
-  }, [q, sort, router]);
+    const text = q.trim();
+    if (text === (searchParams.get("q") || "") && sort === (searchParams.get("sort") || "desc")) return;
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams();
+      if (text) params.set("q", text);
+      if (sort) params.set("sort", sort);
+      router.replace(`/wishlist?${params.toString()}`, { scroll: false });
+    }, FILTER_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [q, sort, searchParams, router]);
 
   return (
     <div className="space-y-6">
