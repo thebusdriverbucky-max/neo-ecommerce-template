@@ -12,6 +12,7 @@ import { WishlistButton } from "@/components/ui/WishlistButton";
 import { ProductDescription } from "@/components/shop/ProductDescription";
 import { ProductGallery } from "@/components/shop/ProductGallery";
 import { releaseExpiredReservationsForStorefront } from "@/lib/reservation-cleanup";
+import { forBrowser } from "@/lib/product-catalog";
 
 interface ProductPageProps {
   params: Promise<{
@@ -116,7 +117,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </div>
           ) : (
             <AddToCartButton
-              product={product}
+              product={forBrowser(product)}
               actionElement={<WishlistButton productId={product.id} />}
             />
           )}
@@ -134,8 +135,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
           Related Products
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {relatedProducts.map((relatedProduct: any) => (
-            <ProductCard key={relatedProduct.id} product={relatedProduct} />
+          {relatedProducts.map((relatedProduct) => (
+            <ProductCard key={relatedProduct.id} product={forBrowser(relatedProduct)} />
           ))}
         </div>
       </div>

@@ -2,14 +2,14 @@
 
 "use client";
 
-import { Product } from "@prisma/client";
+import type { BrowserProduct } from "@/lib/product-catalog";
 import { useCart } from "@/lib/cart-store";
 import { Button } from "@/components/ui/Button";
 import { ShoppingCart } from "lucide-react";
 import { useState } from "react";
 
 interface AddToCartButtonProps {
-  product: Product;
+  product: BrowserProduct;
   actionElement?: React.ReactNode;
 }
 

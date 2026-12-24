@@ -1,10 +1,10 @@
 // File: components/shop/product-grid.tsx
 
-import { Product } from "@prisma/client";
+import type { BrowserProduct } from "@/lib/product-catalog";
 import { ProductCard } from "./product-card";
 
 interface ProductGridProps {
-  products: Product[];
+  products: BrowserProduct[];
 }
 
 export function ProductGrid({ products }: ProductGridProps) {

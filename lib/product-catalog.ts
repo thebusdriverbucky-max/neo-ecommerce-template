@@ -1,7 +1,17 @@
 // Pure helpers shared by the storefront catalog and the admin product list
 // (URL <-> filter state, pagination). Safe for client components.
 
+import type { Product } from "@prisma/client";
+
 export const CATALOG_PAGE_SIZE = 12;
+
+/** A product in the browser: prices are numbers there, or text in an API answer. */
+export type BrowserProduct = Omit<Product, "price" | "rating"> & { price: number | string; rating: number | string };
+
+/** Prisma's Decimal objects stay on the server, React sends only plain values to the browser. */
+export function forBrowser(product: Product): BrowserProduct {
+  return { ...product, price: Number(product.price), rating: Number(product.rating) };
+}
 
 export interface CatalogFilters {
   category: string;
