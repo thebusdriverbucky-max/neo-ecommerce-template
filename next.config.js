@@ -12,6 +12,15 @@ const nextConfig = {
   // JSDOM reads assets relative to its installed files. Externalize the
   // whole sanitizer so nested JSDOM versions are not bundled into .next.
   serverExternalPackages: ["isomorphic-dompurify"],
+  // Next.js switches this off when there is a webpack function; it saves memory.
+  experimental: { webpackBuildWorker: true },
+  webpack: (config) => {
+    config.module.rules.push({
+      test: /react-dom-client\.(production|development)\.js$/,
+      loader: require.resolve("./scripts/react-hydration-fix.cjs"),
+    });
+    return config;
+  },
   images: {
     // Hosts served through the built-in image optimizer. Images from any other
     // HTTPS host still work: StoreImage loads them directly (unoptimized), so
