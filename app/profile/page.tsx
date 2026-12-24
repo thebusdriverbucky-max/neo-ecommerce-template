@@ -17,6 +17,8 @@ export default async function ProfilePage() {
 
   const user = await db.user.findUnique({
     where: { id: session.user.id },
+    // Everything read here ends up in the browser: never the password hash.
+    select: { name: true, email: true, role: true, createdAt: true },
   });
 
   if (!user) {
