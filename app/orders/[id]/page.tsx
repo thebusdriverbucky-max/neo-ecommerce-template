@@ -2,7 +2,7 @@ import Link from "@/components/ui/Link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { Button } from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/Button";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { CheckCircle2, Package, Truck, CreditCard, MapPin, AlertCircle } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
@@ -86,9 +86,9 @@ export default async function OrderDetailsPage(props: OrderDetailsPageProps) {
             Your order <span className="font-semibold text-gray-900 dark:text-white">{order.orderNumber || `#${order.id}`}</span> has been placed successfully.
           </p>
           <div className="flex gap-4">
-            <Button asChild variant="outline">
-              <Link href="/products">Continue Shopping</Link>
-            </Button>
+            <Link href="/products" className={buttonVariants({ variant: "outline" })}>
+              Continue Shopping
+            </Link>
           </div>
         </div>
       )}
