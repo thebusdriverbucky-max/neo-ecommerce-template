@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { getStoreSettings } from "@/lib/store-settings";
-import { Button } from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/Button";
 import { CheckCircle2, Package, Truck, CreditCard, MapPin, AlertCircle } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 import { stripe } from "@/lib/stripe";
@@ -149,9 +149,9 @@ export default async function OrderDetailsPage(props: OrderDetailsPageProps) {
             Your order <span className="font-semibold text-gray-900 dark:text-white">{order.orderNumber || `#${order.id}`}</span> has been placed successfully.
           </p>
           <div className="flex gap-4">
-            <Button asChild variant="outline">
-              <Link href="/products">Continue Shopping</Link>
-            </Button>
+            <Link href="/products" className={buttonVariants({ variant: "outline" })}>
+              Continue Shopping
+            </Link>
           </div>
         </div>
       )}
