@@ -10,9 +10,13 @@ const require = createRequire(import.meta.url);
 /** The React inside Next.js as the browser gets it: after the loaders in next.config.js. */
 function browserReact(mode: string) {
   const file = require.resolve(`next/dist/compiled/react-dom/cjs/react-dom-client.${mode}.js`);
-  const { webpack } = require("../next.config.js")(PHASE_PRODUCTION_BUILD);
-  const rules = (webpack?.({ module: { rules: [] } }).module.rules ?? []).filter((rule: any) => rule.test.test(file));
-  const source = rules.reduce((code: string, rule: any) => require(rule.loader)(code), readFileSync(file, "utf8"));
+  const { webpack, turbopack } = require("../next.config.js")(PHASE_PRODUCTION_BUILD);
+  // The store is built with webpack, `npm run dev` uses Turbopack.
+  const loaders: string[] = mode === "development" && require("../package.json").scripts.dev.includes("--turbopack")
+    ? turbopack?.rules?.[path.basename(file)]?.loaders ?? []
+    : (webpack?.({ module: { rules: [] } }).module.rules ?? [])
+      .filter((rule: any) => rule.test.test(file)).map((rule: any) => rule.loader);
+  const source = loaders.reduce((code, loader) => require(loader)(code), readFileSync(file, "utf8"));
   const loaded: any = new Module(file);
   loaded.paths = (Module as any)._nodeModulePaths(path.dirname(file));
   loaded._compile(source, file);

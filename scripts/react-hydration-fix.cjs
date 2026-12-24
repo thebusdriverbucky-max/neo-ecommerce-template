@@ -1,5 +1,5 @@
 /**
- * Loader for webpack, used in next.config.js.
+ * Loader for webpack and Turbopack, used in next.config.js.
  *
  * The React inside Next.js 15 has a bug: when a part of the page arrives in the
  * moment React attaches to the HTML around it, React loses its place, reports
