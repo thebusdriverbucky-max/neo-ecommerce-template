@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import path from "node:path";
 import test, { beforeEach } from "node:test";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { moduleLoader } from "./helpers/load-module";
 
 const PLATFORM_VARIABLES = ["VERCEL", "BUILD_PLATFORM", "COOLIFY_RESOURCE_UUID", "CLIENT_IP_HEADER", "NETLIFY"];
@@ -39,7 +40,7 @@ test("a build on Netlify remembers the platform for the running site", () => {
   const load = () => {
     const require = createRequire(configFile);
     delete require.cache[configFile];
-    return require(configFile);
+    return require(configFile)(PHASE_PRODUCTION_BUILD);
   };
   assert.equal(load().env.BUILD_PLATFORM, "");
   process.env.NETLIFY = "true";

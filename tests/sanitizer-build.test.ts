@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
 const require = createRequire(import.meta.url);
 
 test("server sanitizer stays external even when test JSDOM uses a different version", () => {
-  const config = require("../next.config.js");
+  const config = require("../next.config.js")(PHASE_PRODUCTION_BUILD);
   assert.ok(config.serverExternalPackages?.includes("isomorphic-dompurify"),
     "Bundling nested JSDOM relocates its default-stylesheet.css lookup into .next");
   // Resolve through the sanitizer, not through the development/test JSDOM.
