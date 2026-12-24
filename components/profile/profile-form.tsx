@@ -110,7 +110,8 @@ export function ProfileForm({ user }: ProfileFormProps) {
             <div className="flex justify-between">
               <span className="text-gray-600 dark:text-gray-400">Member since:</span>
               <span className="font-medium">
-                {new Date(user.createdAt).toLocaleDateString("en-US")}
+                {/* The server and the browser have to write the same date, whatever the time zone. */}
+                {new Date(user.createdAt).toLocaleDateString("en-US", { timeZone: "UTC" })}
               </span>
             </div>
           </div>

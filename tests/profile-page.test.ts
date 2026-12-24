@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement, Fragment } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { moduleLoader } from "./helpers/load-module";
 
 const account: Record<string, unknown> = {
@@ -24,4 +26,28 @@ test("the profile page sends the browser only what it shows", async () => {
   const page = await ProfilePage();
   const form = page.props.children.find((child: any) => child?.type === ProfileForm);
   assert.deepEqual(Object.keys(form.props.user).sort(), ["createdAt", "email", "name", "role"]);
+});
+
+// A date that differs from the finished page makes React draw the page again.
+test("the profile shows the same dates in every time zone", (t) => {
+  const zone = process.env.TZ;
+  t.after(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+  const load = moduleLoader({
+    "next/navigation": { useRouter: () => ({}) },
+    "@/app/profile/actions": {},
+    "@/components/ui/Link": { __esModule: true, default: () => null },
+  });
+  const { ProfileForm } = load("components/profile/profile-form");
+  const { default: OrderHistory } = load("components/profile/order-history");
+  const createdAt = new Date("2026-01-02T12:30:00Z");
+  const html = () => renderToStaticMarkup(createElement(Fragment, null,
+    createElement(ProfileForm, { user: { name: "Ann", email: "ann@example.test", role: "CUSTOMER", createdAt } }),
+    createElement(OrderHistory, { orders: [{ id: "o1", orderNumber: "#1", total: 10, currency: "USD", status: "PENDING", createdAt }] })));
+
+  process.env.TZ = "UTC";
+  const server = html();
+  assert.equal(server.match(/1\/2\/2026/g)?.length, 2);
+  process.env.TZ = "Pacific/Auckland";
+  assert.equal(new Date(createdAt).getDate(), 3, "it is already the next day there");
+  assert.equal(html(), server);
 });
