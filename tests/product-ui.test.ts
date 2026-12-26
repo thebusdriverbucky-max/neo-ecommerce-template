@@ -6,7 +6,7 @@ import { fire } from "./helpers/dom-events";
 import { moduleLoader } from "./helpers/load-module";
 
 test("actual admin UI preserves errors/drafts, handles widget callbacks and saves only once", async () => {
-  // jsdom is already installed by isomorphic-dompurify; no browser/provider is used.
+  // jsdom stands in for the browser; no real browser or provider is used.
   const { JSDOM } = createRequire(import.meta.url)("jsdom");
   const dom = new JSDOM('<div id="root"></div>', { url: "http://localhost" });
   const originalGlobals = new Map<string, PropertyDescriptor | undefined>();

@@ -9,9 +9,6 @@ const nextConfig = {
     // needs to recognise it while serving visitors.
     BUILD_PLATFORM: process.env.NETLIFY === "true" ? "netlify" : "",
   },
-  // JSDOM reads assets relative to its installed files. Externalize the
-  // whole sanitizer so nested JSDOM versions are not bundled into .next.
-  serverExternalPackages: ["isomorphic-dompurify"],
   // Next.js switches this off when there is a webpack function; it saves memory.
   experimental: { webpackBuildWorker: true },
   webpack: (config) => {
