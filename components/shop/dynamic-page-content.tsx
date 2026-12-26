@@ -1,7 +1,7 @@
 import { getPageBySlug } from "@/app/actions/cms";
 import { notFound } from "next/navigation";
-import DOMPurify from "isomorphic-dompurify";
 import { defaultCMSPage } from "@/lib/cms-defaults";
+import { cleanPageHtml } from "@/lib/page-html";
 import type { ReactNode } from "react";
 
 export default async function DynamicCMSPage({ params, children }: { params: { slug: string }; children?: ReactNode }) {
@@ -11,14 +11,12 @@ export default async function DynamicCMSPage({ params, children }: { params: { s
   const page = res.data ?? defaultCMSPage(params.slug);
   if (!page || !page.isVisible) notFound();
 
-  const sanitizedContent = DOMPurify.sanitize(page.content, { USE_PROFILES: { html: true } });
-
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
       <h1 className="text-4xl font-bold mb-6">{page.title}</h1>
       <div
         className="prose dark:prose-invert max-w-none whitespace-pre-wrap"
-        dangerouslySetInnerHTML={{ __html: sanitizedContent }}
+        dangerouslySetInnerHTML={{ __html: cleanPageHtml(page.content) }}
       />
       {children}
     </div>

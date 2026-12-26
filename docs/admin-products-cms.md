@@ -19,7 +19,7 @@ The widget is not mounted if configuration is missing, cannot be opened before i
 
 All supported routes are listed in [the shared defaults](../lib/cms-defaults.ts): About, Contact, FAQ, Terms, Privacy, Cookies, Careers, Press, Shipping, Support and Legal. Support and Legal previously had bootstrap records but no routes; both now have explicit routes.
 
-- Title, content and visibility come from the matching CMS record via [the shared renderer](../components/shop/dynamic-page-content.tsx:7). HTML is sanitized, and text line breaks are retained.
+- Title, content and visibility come from the matching CMS record via [the shared renderer](../components/shop/dynamic-page-content.tsx:7). HTML is [sanitized](../lib/page-html.ts): formatting, links, pictures, videos and tables stay, while scripts, style sheets, forms and embedded frames are removed. Text line breaks are retained.
 - Hidden records return 404 rather than hardcoded replacement text and are excluded from [the sitemap](../app/sitemap.ts:12). Public CMS reads do not disclose hidden titles/content. Navigation links remain static and may lead to 404 for deliberately hidden pages.
 - Missing records use the shared starter copy without writing during public requests. Database read failure raises a page error rather than pretending the CMS record is absent.
 - Contact retains its interactive form; contact introduction, email, business hours and response-time copy should be maintained in its CMS content. The previous hardcoded public contact cards were removed. CMS text does **not** configure the email delivery recipient/provider, which remains deployment configuration.
