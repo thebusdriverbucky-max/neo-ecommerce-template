@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import Stripe from "stripe";
 import { NextRequest, NextResponse } from "next/server";
+import { getAppBaseUrl } from "@/lib/app-url";
 import { auth } from "@/lib/auth";
 import { db, withDbRetry } from "@/lib/db";
 import { allocateOrderNumber, isOrderNumberConflict, resyncOrderNumberCounter } from "@/lib/order-number";
@@ -430,8 +431,8 @@ export async function createOrderCheckout(request: NextRequest): Promise<NextRes
       return belowMinimumResponse(currency, stripeMinimumChargeMinor(currency));
     }
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
-    if (!appUrl || !/^https?:\/\//i.test(appUrl)) {
+    const appUrl = getAppBaseUrl();
+    if (!appUrl) {
       return checkoutError(500, "NEXT_PUBLIC_APP_URL is not configured correctly");
     }
 

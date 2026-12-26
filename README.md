@@ -111,8 +111,8 @@ The old `NEXT_PUBLIC_STORE_NAME`, `STORE_SUPPORT_EMAIL`,
 `NEXT_PUBLIC_CURRENCY_SYMBOL` and `NEXT_PUBLIC_GA_ID` environment variables are
 not read; you can delete them from your deployment. Emails and prices use the store name from
 Settings and the currency stored on each order. Links inside emails use
-`NEXT_PUBLIC_APP_URL` (the legacy `NEXT_PUBLIC_STORE_URL` is still accepted as
-an alias); when neither is set, emails are sent without the "view order" button.
+`NEXT_PUBLIC_APP_URL`; without it, emails are sent without the "view order"
+button.
 
 ### Free-shipping threshold
 
@@ -314,6 +314,11 @@ lists the other changes.
 `GUEST_ORDER_TOKEN_SECRET` is no longer in `.env.example`: `NEXTAUTH_SECRET` signs
 the links that guests get to their orders. If your store already has the
 variable, keep it, so that the links in emails you have already sent stay valid.
+
+The license and the address of the store now need one setting each: `LICENSE_KEY`
+and `NEXT_PUBLIC_APP_URL`. You can delete `LICENSE_SERVER_URL`,
+`LICENSE_SERVER_SECRET`, `LICENSE_PRODUCT`, `NEXTAUTH_URL`,
+`NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_STORE_URL` from your deployment.
 
 ## License Configuration
 

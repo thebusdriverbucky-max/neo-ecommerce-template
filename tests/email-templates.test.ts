@@ -71,7 +71,7 @@ function hostileOrder(overrides: Record<string, unknown> = {}) {
 
 test("order emails escape hostile customer, product and address input", async () => {
   const { email, sent } = loadEmail();
-  await withEnv({ RESEND_API_KEY: "re_test", NEXT_PUBLIC_APP_URL: undefined, NEXT_PUBLIC_STORE_URL: undefined }, async () => {
+  await withEnv({ RESEND_API_KEY: "re_test", NEXT_PUBLIC_APP_URL: undefined, NEXTAUTH_URL: undefined }, async () => {
     await email.sendOrderPlacedEmails(hostileOrder(), {
       storeName: `Shop ${HOSTILE}`,
       storeEmail: "owner@example.com",
@@ -162,7 +162,7 @@ test("status email uses the stored order number, escapes tracking and links gues
 
 test("emails omit the order link when no public URL is configured", async () => {
   const { email, sent } = loadEmail();
-  await withEnv({ RESEND_API_KEY: "re_test", NEXT_PUBLIC_APP_URL: undefined, NEXT_PUBLIC_STORE_URL: undefined, NEXT_PUBLIC_SITE_URL: undefined }, async () => {
+  await withEnv({ RESEND_API_KEY: "re_test", NEXT_PUBLIC_APP_URL: undefined, NEXTAUTH_URL: undefined }, async () => {
     await email.sendOrderStatusEmail(
       "user@example.com",
       { id: "order-2", orderNumber: "#2026-000124", status: "SHIPPED", trackingNumber: null, userId: "user-1", guestAccessTokenExpiresAt: null },
@@ -173,16 +173,16 @@ test("emails omit the order link when no public URL is configured", async () => 
   assert.ok(!sent[0].html.includes("href="));
 });
 
-test("legacy NEXT_PUBLIC_STORE_URL is used when NEXT_PUBLIC_APP_URL is missing", async () => {
+test("NEXTAUTH_URL is used when NEXT_PUBLIC_APP_URL is missing", async () => {
   const { email, sent } = loadEmail();
-  await withEnv({ RESEND_API_KEY: "re_test", NEXT_PUBLIC_APP_URL: undefined, NEXT_PUBLIC_STORE_URL: "https://legacy.example" }, async () => {
+  await withEnv({ RESEND_API_KEY: "re_test", NEXT_PUBLIC_APP_URL: undefined, NEXTAUTH_URL: "https://auth.example" }, async () => {
     await email.sendOrderStatusEmail(
       "user@example.com",
       { id: "o3", orderNumber: "#2026-000125", status: "SHIPPED", trackingNumber: null, userId: "user-1", guestAccessTokenExpiresAt: null },
       null,
     );
   });
-  assert.ok(sent[0].html.includes("https://legacy.example/orders/o3"));
+  assert.ok(sent[0].html.includes("https://auth.example/orders/o3"));
 });
 
 test("low stock, paid-cancelled alerts and password reset escape their inputs", async () => {

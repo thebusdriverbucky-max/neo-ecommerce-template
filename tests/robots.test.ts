@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 test("robots.txt points to this store's sitemap and never to the template demo domain", async () => {
-  const keys = ["NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_STORE_URL", "NEXT_PUBLIC_SITE_URL"] as const;
+  const keys = ["NEXT_PUBLIC_APP_URL", "NEXTAUTH_URL"] as const;
   const saved = keys.map((key) => process.env[key]);
   try {
     for (const key of keys) delete process.env[key];

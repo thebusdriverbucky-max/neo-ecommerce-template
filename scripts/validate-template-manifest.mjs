@@ -111,6 +111,8 @@ const nonDeploymentGuards = new Set([
   // Database integration tests only (tests/db); never set on a deployment.
   "TEST_DATABASE_URL",
   "ALLOW_REMOTE_TEST_DATABASE",
+  // Set by lib/auth.config.ts from NEXT_PUBLIC_APP_URL.
+  "NEXTAUTH_URL",
   // Set by the hosting platform or by next.config.js, never by the buyer.
   "VERCEL",
   "NETLIFY",

@@ -75,49 +75,13 @@
       "defaultAvailable": false
     },
     {
-      "name": "NEXTAUTH_URL",
-      "required": true,
-      "feature": "core",
-      "secret": false,
-      "scope": "server",
-      "valueGroup": "application-origin",
-      "description": "Auth framework origin generated from the buyer's canonical application origin.",
-      "providerDocsUrl": "https://authjs.dev/getting-started/deployment",
-      "validation": { "type": "origin", "httpsInProduction": true },
-      "defaultAvailable": false
-    },
-    {
       "name": "NEXT_PUBLIC_APP_URL",
       "required": true,
       "feature": "core",
       "secret": false,
       "scope": "client",
       "valueGroup": "application-origin",
-      "description": "Canonical application origin used for Checkout and password-reset links.",
-      "providerDocsUrl": null,
-      "validation": { "type": "origin", "httpsInProduction": true },
-      "defaultAvailable": false
-    },
-    {
-      "name": "NEXT_PUBLIC_SITE_URL",
-      "required": false,
-      "feature": "legacy-origin-alias",
-      "secret": false,
-      "scope": "client",
-      "valueGroup": "application-origin",
-      "description": "Temporary compatibility alias used by SEO metadata; generate from NEXT_PUBLIC_APP_URL.",
-      "providerDocsUrl": null,
-      "validation": { "type": "origin", "httpsInProduction": true },
-      "defaultAvailable": false
-    },
-    {
-      "name": "NEXT_PUBLIC_STORE_URL",
-      "required": false,
-      "feature": "legacy-origin-alias",
-      "secret": false,
-      "scope": "client",
-      "valueGroup": "application-origin",
-      "description": "Temporary compatibility alias used by email links; generate from NEXT_PUBLIC_APP_URL.",
+      "description": "Address of the store used for links, emails, payments and sign-in.",
       "providerDocsUrl": null,
       "validation": { "type": "origin", "httpsInProduction": true },
       "defaultAvailable": false
@@ -295,15 +259,6 @@
     }
   ],
   "aliases": [
-    {
-      "canonical": "NEXT_PUBLIC_APP_URL",
-      "aliases": [
-        "NEXTAUTH_URL",
-        "NEXT_PUBLIC_SITE_URL",
-        "NEXT_PUBLIC_STORE_URL"
-      ],
-      "policy": "Generate all current runtime aliases from one buyer-supplied origin. NEXTAUTH_URL remains a framework contract; SITE_URL and STORE_URL are deprecated runtime aliases."
-    },
     {
       "canonical": "DIRECT_URL",
       "aliases": ["DATABASE_URL_UNPOOLED"],
