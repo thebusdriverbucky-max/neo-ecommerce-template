@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { safeCallbackUrl } from "@/lib/safe-callback-url";
 import { SocialLogin } from "./social-login";
 
 const loginSchema = z.object({
@@ -52,7 +53,7 @@ export default function LoginContent() {
       } else {
         // next-auth says nothing to the other open tabs of the store; this does.
         void getSession();
-        router.push(callbackUrl);
+        router.push(safeCallbackUrl(callbackUrl, window.location.origin));
       }
     } catch (err) {
       setError("An error occurred during login");
