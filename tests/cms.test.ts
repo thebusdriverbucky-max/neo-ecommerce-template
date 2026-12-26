@@ -97,7 +97,7 @@ test("every supported actual route uses CMS title/content/visibility and sanitiz
 });
 
 function withAppUrl<T>(value: string | undefined, run: () => Promise<T>): Promise<T> {
-  const keys = ["NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_STORE_URL", "NEXT_PUBLIC_SITE_URL"] as const;
+  const keys = ["NEXT_PUBLIC_APP_URL", "NEXTAUTH_URL"] as const;
   const saved = keys.map(key => process.env[key]);
   for (const key of keys) delete process.env[key];
   if (value !== undefined) process.env.NEXT_PUBLIC_APP_URL = value;

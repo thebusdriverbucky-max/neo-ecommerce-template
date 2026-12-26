@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { NextRequest } from "next/server";
 import { authConfig } from "../lib/auth.config";
+import { moduleLoader } from "./helpers/load-module";
 
 const ORIGIN = "https://shop.example.com";
 
-// A production deployment outside Vercel, configured exactly as documented:
-// NEXTAUTH_URL and NEXTAUTH_SECRET, no AUTH_TRUST_HOST.
+// A production deployment outside Vercel: no AUTH_TRUST_HOST. NEXTAUTH_URL is
+// what lib/auth.config.ts makes of NEXT_PUBLIC_APP_URL, see the last test.
 async function onOtherHost<T>(run: () => Promise<T>): Promise<T> {
   const saved = { ...process.env };
   for (const name of ["VERCEL", "CF_PAGES", "AUTH_URL", "AUTH_TRUST_HOST", "AUTH_SECRET"]) delete process.env[name];
@@ -50,5 +51,20 @@ test("auth URLs come from NEXTAUTH_URL even when the Host header is spoofed", as
     assert.equal(response.status, 200);
     assert.ok(body.includes(`${ORIGIN}/api/auth/callback/credentials`), body);
     assert.ok(!body.includes("evil.example"), body);
+  });
+});
+
+test("next-auth gets the address from NEXT_PUBLIC_APP_URL, and an address of its own stays", async () => {
+  await onOtherHost(async () => {
+    const nextAuthUrl = (appUrl: string, own?: string) => {
+      process.env.NEXT_PUBLIC_APP_URL = appUrl;
+      if (own === undefined) delete process.env.NEXTAUTH_URL; else process.env.NEXTAUTH_URL = own;
+      moduleLoader({})("lib/auth.config.ts");
+      return process.env.NEXTAUTH_URL;
+    };
+    assert.equal(nextAuthUrl(`${ORIGIN}/`), ORIGIN);
+    assert.equal(nextAuthUrl(ORIGIN, ""), ORIGIN);
+    assert.equal(nextAuthUrl(ORIGIN, "https://auth.example.com"), "https://auth.example.com");
+    assert.equal(nextAuthUrl("yourdomain"), undefined);
   });
 });

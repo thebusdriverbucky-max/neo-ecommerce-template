@@ -106,7 +106,7 @@ test("forgot password sends to the stored address with the configured link and s
 });
 
 test("forgot password never sends a localhost link in production and falls back to it in development", async () => {
-  const restore = setEnv({ RESEND_API_KEY: "isolated-key", NEXT_PUBLIC_APP_URL: undefined, NEXT_PUBLIC_STORE_URL: undefined, NEXT_PUBLIC_SITE_URL: undefined, NODE_ENV: "production" });
+  const restore = setEnv({ RESEND_API_KEY: "isolated-key", NEXT_PUBLIC_APP_URL: undefined, NEXTAUTH_URL: undefined, NODE_ENV: "production" });
   try {
     const sent: any[] = [];
     const updates: any[] = [];

@@ -5,7 +5,7 @@ Products, cart, guest/customer checkout, CMS, discounts and an administration da
 ## First launch — no terminal required
 
 1. Import the purchased **Lite branch** into your hosting dashboard, choose Node 22 and follow the [deployment guide](https://www.ownyourwebsite.app/docs/deploy).
-2. Paste your `LICENSE_KEY` (it arrives by email right after the purchase) and the hosting configuration into the dashboard. Set `ADMIN_EMAIL` to the address you will use for the administrator account. Set the store URL to your actual HTTPS domain.
+2. Paste your `LICENSE_KEY` (it arrives by email right after the purchase) and the hosting configuration into the dashboard. Set `ADMIN_EMAIL` to the address you will use for the administrator account. Set `NEXT_PUBLIC_APP_URL` to your actual HTTPS domain.
 3. Click **Deploy**. The standard build automatically applies migrations and creates the missing starter CMS pages/settings. It does **not** create demo products, erase orders, or overwrite existing CMS text, visibility, bank details or store settings.
 4. Open **Register**, create an account with the exact `ADMIN_EMAIL` address, then sign in. That address receives administrator access. Other registered addresses remain customer accounts.
 5. Open **Admin → Settings**. Enter store name, currency, shipping/tax rules and supported countries/categories. Add **IBAN, bank name, account holder and payment instructions** when ready. Checkout also works before an IBAN is configured: the success page shows the editable fallback text from **Payment / fallback instructions** instead of empty bank fields.
@@ -64,7 +64,7 @@ Order placed, payment confirmed, shipped, delivered, cancelled and refunded emai
 
 ## Store settings
 
-Store name, support email and currency are managed in **Admin → Settings**. The old `NEXT_PUBLIC_STORE_NAME`, `STORE_SUPPORT_EMAIL`, `NEXT_PUBLIC_CURRENCY_SYMBOL` and `NEXT_PUBLIC_GA_ID` environment variables are not read; you can delete them from your deployment. Links inside emails and the sitemap in `robots.txt` use `NEXT_PUBLIC_APP_URL` (the legacy `NEXT_PUBLIC_STORE_URL` / `NEXT_PUBLIC_SITE_URL` are still accepted); without it, emails are sent without the "view order" button.
+Store name, support email and currency are managed in **Admin → Settings**. The old `NEXT_PUBLIC_STORE_NAME`, `STORE_SUPPORT_EMAIL`, `NEXT_PUBLIC_CURRENCY_SYMBOL` and `NEXT_PUBLIC_GA_ID` environment variables are not read; you can delete them from your deployment. Links inside emails and the sitemap in `robots.txt` use `NEXT_PUBLIC_APP_URL`; without it, emails are sent without the "view order" button.
 
 - **Free-shipping threshold** has three modes: **Disabled** (shipping is always charged), **0** (every order ships free) or **an amount** (orders whose items subtotal before discounts reaches it ship free).
 - **Currency**: changing it relabels existing product prices in the new currency; amounts are **not converted**. Existing orders keep the currency they were placed in.
@@ -89,6 +89,8 @@ Store name, support email and currency are managed in **Admin → Settings**. Th
 This release adds the migration `20261025130000_lite_order_integrity`. The normal build applies it automatically (`prisma migrate deploy`); no manual database step is needed. It is additive and repeatable: orders and addresses are detached instead of deleted with an account, a nullable `checkoutIpHash` column backs the reservation limit, and the free-shipping threshold may be empty (= disabled). Existing values are unchanged.
 
 The store now runs on Next.js 15 and React 19. After you pull this release into an existing copy, run `npm ci` before you start or build it. In pages and API routes that you added yourself, `params` and `searchParams` are now promises: write `const { slug } = await params`. `npm run dev` now uses Turbopack: a `webpack` setting of your own in `next.config.js` does not apply there. The [Next.js upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-15) lists the other changes.
+
+The license and the address of the store now need one setting each: `LICENSE_KEY` and `NEXT_PUBLIC_APP_URL`. You can delete `LICENSE_SERVER_URL`, `LICENSE_SERVER_SECRET`, `LICENSE_PRODUCT`, `NEXTAUTH_URL`, `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_STORE_URL` from your deployment.
 
 ## Redeploys and your data
 

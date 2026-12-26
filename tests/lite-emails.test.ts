@@ -3,7 +3,7 @@ import test from "node:test";
 import { moduleLoader } from "./helpers/load-module";
 
 const SECRET = "g".repeat(40);
-const ENV_KEYS = ["RESEND_API_KEY", "ADMIN_EMAIL", "NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_STORE_URL", "NEXT_PUBLIC_SITE_URL", "GUEST_ORDER_TOKEN_SECRET", "NEXTAUTH_SECRET", "NEXT_PUBLIC_STORE_NAME", "STORE_SUPPORT_EMAIL", "NEXT_PUBLIC_CURRENCY_SYMBOL"];
+const ENV_KEYS = ["RESEND_API_KEY", "ADMIN_EMAIL", "NEXT_PUBLIC_APP_URL", "NEXTAUTH_URL", "GUEST_ORDER_TOKEN_SECRET", "NEXTAUTH_SECRET", "NEXT_PUBLIC_STORE_NAME", "STORE_SUPPORT_EMAIL", "NEXT_PUBLIC_CURRENCY_SYMBOL"];
 
 type Sent = { to: string; subject: string; html: string; replyTo?: string };
 

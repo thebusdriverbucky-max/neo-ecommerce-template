@@ -26,8 +26,7 @@ function filesThatRun(): Set<string> {
 test("the store uses every value it asks its owner for", () => {
   const code = [...filesThatRun()].map(read).join("\n");
   const asked = [...read(".env.example").matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]);
-  // next-auth reads NEXTAUTH_URL itself.
-  const unused = asked.filter((name) => name !== "NEXTAUTH_URL" && !new RegExp(`process\\.env\\.${name}\\b|env\\("${name}"\\)`).test(code));
+  const unused = asked.filter((name) => !new RegExp(`process\\.env\\.${name}\\b|env\\("${name}"\\)`).test(code));
   assert.ok(asked.length > 10);
   assert.deepEqual(unused, []);
 });

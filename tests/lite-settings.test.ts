@@ -241,7 +241,7 @@ test("getSettings reads the oldest row, never creates one and defaults free ship
 });
 
 test("layout metadata reads ordered settings and never falls back to vendor demo assets", async () => {
-  const keys = ["NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_STORE_URL", "NEXT_PUBLIC_SITE_URL"];
+  const keys = ["NEXT_PUBLIC_APP_URL", "NEXTAUTH_URL"];
   const saved = keys.map(key => process.env[key]);
   const calls: any[] = [];
   let row: any = null;

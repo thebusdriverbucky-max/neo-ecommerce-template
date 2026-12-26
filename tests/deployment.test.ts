@@ -37,7 +37,7 @@ test('deployment generates client, deploys migrations and bootstraps CMS; seed n
 });
 
 test('robots.txt points to this store sitemap and never to the template demo', async () => {
-  const keys = ['NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_STORE_URL', 'NEXT_PUBLIC_SITE_URL'];
+  const keys = ['NEXT_PUBLIC_APP_URL', 'NEXTAUTH_URL'];
   const saved = keys.map(key => process.env[key]);
   try {
     for (const key of keys) delete process.env[key];
@@ -49,6 +49,8 @@ test('robots.txt points to this store sitemap and never to the template demo', a
     assert.ok(!([] as string[]).concat(rules.disallow ?? []).includes('/_next'), 'page assets must stay crawlable');
     process.env.NEXT_PUBLIC_APP_URL = '';
     assert.equal('sitemap' in robots(), false);
+    process.env.NEXTAUTH_URL = 'https://auth.example.test';
+    assert.equal(robots().sitemap, 'https://auth.example.test/sitemap.xml');
   } finally {
     keys.forEach((key, index) => { if (saved[index] === undefined) delete process.env[key]; else process.env[key] = saved[index]; });
   }

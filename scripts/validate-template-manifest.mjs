@@ -32,8 +32,8 @@ for (const name of ['RESEND_API_KEY', 'EMAIL_FROM']) {
 }
 assert.deepEqual([...names].filter(name => name.startsWith('LICENSE_')), ['LICENSE_KEY']);
 
-// Set by the hosting platform or by next.config.js, never by the buyer.
-const platformVariables = ['VERCEL', 'COOLIFY_RESOURCE_UUID', 'BUILD_PLATFORM'];
+// Set by the hosting platform, by next.config.js or by lib/auth.config.ts, never by the buyer.
+const platformVariables = ['VERCEL', 'COOLIFY_RESOURCE_UUID', 'BUILD_PLATFORM', 'NEXTAUTH_URL'];
 // Extras explained in README.md: for a self-managed proxy, and for stores that
 // already sign guest order links with a value of their own. The store works
 // without them everywhere, so buyers do not find them among their settings.
