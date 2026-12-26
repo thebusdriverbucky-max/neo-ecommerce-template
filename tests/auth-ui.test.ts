@@ -29,7 +29,7 @@ test("Google UI stays hidden when provider is disabled/unavailable and uses conf
       assert.equal(Boolean(button), Boolean(providers && !(providers instanceof Error) && "google" in providers));
       if (button) await act(async () => { fire.click(button); });
     }
-    assert.deepEqual(calls, [["google", { callbackUrl: "/account" }]]);
+    assert.deepEqual(calls, [["google", { callbackUrl: "https://store.example.test/account" }]]);
   } finally {
     await act(async () => { root.unmount(); });
     dom.window.close();

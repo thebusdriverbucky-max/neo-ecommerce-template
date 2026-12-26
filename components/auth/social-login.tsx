@@ -2,6 +2,7 @@
 
 import { getProviders, signIn } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { safeCallbackUrl } from "@/lib/safe-callback-url";
 
 export function SocialLogin({ callbackUrl = "/" }: { callbackUrl?: string }) {
   const [enabled, setEnabled] = useState(false);
@@ -13,7 +14,7 @@ export function SocialLogin({ callbackUrl = "/" }: { callbackUrl?: string }) {
     return () => { active = false; };
   }, []);
   const handleSocialLogin = (provider: "google") => {
-    signIn(provider, { callbackUrl });
+    signIn(provider, { callbackUrl: safeCallbackUrl(callbackUrl, window.location.origin) });
   };
 
   if (!enabled) return null;
