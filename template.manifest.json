@@ -44,53 +44,6 @@
       "defaultAvailable": false
     },
     {
-      "name": "LICENSE_SERVER_URL",
-      "required": true,
-      "feature": "core",
-      "secret": false,
-      "scope": "server",
-      "valueGroup": null,
-      "description": "License validation service origin supplied with the template.",
-      "providerDocsUrl": null,
-      "validation": {
-        "type": "url",
-        "protocols": [
-          "https"
-        ]
-      },
-      "defaultAvailable": false
-    },
-    {
-      "name": "LICENSE_SERVER_SECRET",
-      "required": true,
-      "feature": "core",
-      "secret": true,
-      "scope": "server",
-      "valueGroup": null,
-      "description": "Secret supplied for verifying signed license tokens; no built-in fallback.",
-      "providerDocsUrl": null,
-      "validation": {
-        "type": "string",
-        "minLength": 32
-      },
-      "defaultAvailable": false
-    },
-    {
-      "name": "LICENSE_PRODUCT",
-      "required": true,
-      "feature": "core",
-      "secret": false,
-      "scope": "server",
-      "valueGroup": null,
-      "description": "Exact product identifier supplied with your license. No default; do not guess or use Full.",
-      "providerDocsUrl": null,
-      "validation": {
-        "type": "string",
-        "minLength": 1
-      },
-      "defaultAvailable": false
-    },
-    {
       "name": "DATABASE_URL",
       "required": true,
       "feature": "core",

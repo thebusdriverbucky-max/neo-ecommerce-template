@@ -1,11 +1,11 @@
 import NextAuth from 'next-auth';
+import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
 import { authConfig } from '@/lib/auth.config';
-import { NextRequest, NextResponse } from 'next/server';
-import { verifyLicenseToken, fetchLicenseValidation, LICENSE_COOKIE_NAME } from '@/lib/license';
+import { isLicensed } from '@/lib/license';
 
 const { auth } = NextAuth(authConfig);
 
-// Paths that skip license check entirely
+// These work without a license.
 const LICENSE_SKIP_PATHS = [
   '/license-required',
   '/api/auth',
@@ -13,91 +13,23 @@ const LICENSE_SKIP_PATHS = [
   '/favicon.ico',
 ];
 
-async function licenseMiddleware(request: NextRequest): Promise<NextResponse | null> {
-  const pathname = request.nextUrl.pathname;
+export default async function middleware(request: NextRequest, event: NextFetchEvent) {
+  const { pathname } = request.nextUrl;
+  const needsLicense = !LICENSE_SKIP_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
-  // Skip check for system paths
-  if (LICENSE_SKIP_PATHS.some(p => (pathname === p || pathname.startsWith(`${p}/`)))) {
-    return null;
-  }
-
-
-  // Check existing JWT cookie
-  const cookieToken = request.cookies.get(LICENSE_COOKIE_NAME)?.value;
-  if (cookieToken) {
-    const isValid = await verifyLicenseToken(cookieToken);
-    if (isValid) return null; // Valid JWT — allow through
-  }
-
-  // Cookie missing or expired — fetch from license server
-  const { valid, token } = await fetchLicenseValidation();
-
-  if (!valid || !token) {
-    // License invalid or revoked — block access
+  if (needsLicense && !(await isLicensed((work) => event.waitUntil(work)))) {
     const url = request.nextUrl.clone();
     url.pathname = '/license-required';
     return NextResponse.redirect(url);
   }
 
-  // Valid — set/refresh cookie and continue
-  const response = NextResponse.next();
-
-  if (token) {
-    // The signed token expiry is enforced on every request.
-    response.cookies.set(LICENSE_COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 60 * 60 * 24,
-      path: '/',
-    });
-  }
-
-  return response;
-}
-
-export default async function middleware(request: NextRequest) {
-  // 1. License check first
-  const licenseResponse = await licenseMiddleware(request);
-
-  // If it's a redirect (e.g. to /license-required), return it immediately
-  if (licenseResponse && licenseResponse.status !== 200) {
-    return licenseResponse;
-  }
-
-  // 2. Then NextAuth check
-  const authResponse = await (auth as any)(request);
-
-  const copyLicenseCookies = (response: NextResponse) => {
-    licenseResponse?.cookies.getAll().forEach(cookie => {
-      response.cookies.set(cookie.name, cookie.value, {
-        httpOnly: cookie.httpOnly,
-        secure: cookie.secure,
-        sameSite: cookie.sameSite,
-        maxAge: cookie.maxAge,
-        path: cookie.path,
-      });
-    });
-
-    return response;
-  };
-
-  // If NextAuth wants to redirect or return a specific response, use it
-  if (authResponse && authResponse instanceof NextResponse && authResponse.status !== 200) {
-    return copyLicenseCookies(authResponse);
-  }
-
-  if (authResponse instanceof NextResponse) {
-    return copyLicenseCookies(authResponse);
-  }
-
-  if (licenseResponse) return licenseResponse;
-  if (authResponse) return authResponse;
-
-  return NextResponse.next();
+  // Sends everyone but the admin from /admin to the sign-in page: `authorized` in lib/auth.config.ts.
+  return (auth as any)(request);
 }
 
 export const config = {
+  // Only the Node.js runtime keeps the answer of the license server between visits.
+  runtime: 'nodejs',
   matcher: [
     '/((?!_next/static|_next/image|favicon.ico).*)',
   ],

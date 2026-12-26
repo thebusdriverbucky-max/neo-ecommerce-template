@@ -30,7 +30,7 @@ for (const name of ['ADMIN_EMAIL', 'NEXTAUTH_SECRET']) {
 for (const name of ['RESEND_API_KEY', 'EMAIL_FROM']) {
   assert.equal(manifest.environment.find(entry => entry.name === name)?.required, false, name);
 }
-assert.equal(manifest.environment.find(entry => entry.name === 'LICENSE_PRODUCT').defaultAvailable, false);
+assert.deepEqual([...names].filter(name => name.startsWith('LICENSE_')), ['LICENSE_KEY']);
 
 // Set by the hosting platform or by next.config.js, never by the buyer.
 const platformVariables = ['VERCEL', 'COOLIFY_RESOURCE_UUID', 'BUILD_PLATFORM'];

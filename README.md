@@ -5,7 +5,7 @@ Products, cart, guest/customer checkout, CMS, discounts and an administration da
 ## First launch — no terminal required
 
 1. Import the purchased **Lite branch** into your hosting dashboard, choose Node 22 and follow the [deployment guide](https://www.ownyourwebsite.app/docs/deploy).
-2. Paste the supplied license and hosting configuration into the dashboard. Use the exact license product supplied with your purchase, not a guessed product name. Set `ADMIN_EMAIL` to the address you will use for the administrator account. Set the store URL to your actual HTTPS domain.
+2. Paste your `LICENSE_KEY` (it arrives by email right after the purchase) and the hosting configuration into the dashboard. Set `ADMIN_EMAIL` to the address you will use for the administrator account. Set the store URL to your actual HTTPS domain.
 3. Click **Deploy**. The standard build automatically applies migrations and creates the missing starter CMS pages/settings. It does **not** create demo products, erase orders, or overwrite existing CMS text, visibility, bank details or store settings.
 4. Open **Register**, create an account with the exact `ADMIN_EMAIL` address, then sign in. That address receives administrator access. Other registered addresses remain customer accounts.
 5. Open **Admin → Settings**. Enter store name, currency, shipping/tax rules and supported countries/categories. Add **IBAN, bank name, account holder and payment instructions** when ready. Checkout also works before an IBAN is configured: the success page shows the editable fallback text from **Payment / fallback instructions** instead of empty bank fields.
@@ -21,6 +21,10 @@ The administrator role is re-checked against the database whenever a session is 
 To recover a password, use **Forgot password**. Resend is optional for first-time admin creation, but password recovery and production notifications require working email delivery.
 
 Email can be disabled at runtime without breaking checkout or administrator assignment, but **email is required for password recovery and notifications**. Without delivery, customers must retain their order page link. Do not turn email off if you need those features.
+
+### License
+
+The store checks your `LICENSE_KEY` with our license server about once an hour. If the server cannot be reached, the store keeps working. Without a valid key visitors see the page "License Required" instead of the store.
 
 ## Bank-transfer order workflow
 
