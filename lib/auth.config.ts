@@ -2,8 +2,7 @@ import type { NextAuthConfig } from "next-auth";
 
 /**
  * True when the email equals ADMIN_EMAIL (trimmed, case-insensitive).
- * Must stay free of Node/DB dependencies: this file also runs in the edge
- * middleware.
+ * Must stay free of database code: middleware.ts loads this file for every visit.
  */
 export function isAdminEmail(email: string | null | undefined): boolean {
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();

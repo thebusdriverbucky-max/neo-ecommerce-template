@@ -39,42 +39,6 @@
       "defaultAvailable": false
     },
     {
-      "name": "LICENSE_SERVER_URL",
-      "required": true,
-      "feature": "core",
-      "secret": false,
-      "scope": "server",
-      "valueGroup": null,
-      "description": "License validation service origin supplied with the template.",
-      "providerDocsUrl": null,
-      "validation": { "type": "url", "protocols": ["https"] },
-      "defaultAvailable": true
-    },
-    {
-      "name": "LICENSE_SERVER_SECRET",
-      "required": true,
-      "feature": "core",
-      "secret": true,
-      "scope": "server",
-      "valueGroup": null,
-      "description": "Separate secret used to verify license and grace tokens locally.",
-      "providerDocsUrl": null,
-      "validation": { "type": "string", "minLength": 32 },
-      "defaultAvailable": false
-    },
-    {
-      "name": "LICENSE_PRODUCT",
-      "required": true,
-      "feature": "core",
-      "secret": false,
-      "scope": "server",
-      "valueGroup": null,
-      "description": "License product identifier for this template.",
-      "providerDocsUrl": null,
-      "validation": { "type": "literal", "value": "neo-ecommerce-full" },
-      "defaultAvailable": true
-    },
-    {
       "name": "DATABASE_URL",
       "required": true,
       "feature": "core",

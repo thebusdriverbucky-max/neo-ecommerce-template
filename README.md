@@ -317,7 +317,12 @@ variable, keep it, so that the links in emails you have already sent stay valid.
 
 ## License Configuration
 
-All configuration values (including `LICENSE_KEY`, `LICENSE_PRODUCT`, or any other license-related keys) will be sent directly to your email address immediately after purchase. Simply paste them into your environment variables when configuring the project!
+Your `LICENSE_KEY` arrives by email right after the purchase. Paste it into your
+environment variables; the license needs no other setting.
+
+The store checks the key with our license server about once an hour. If the
+server cannot be reached, the store keeps working. Without a valid key visitors
+see the page "License Required" instead of the store.
 
 ## Tech Stack
 

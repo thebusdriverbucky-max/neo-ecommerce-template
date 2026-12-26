@@ -37,9 +37,6 @@ jobs:
       STRIPE_DEPLOYMENT_ID: ecommerce-ci
       CRON_SECRET: ci-cron-secret-at-least-32-characters
       LICENSE_KEY: ci-license
-      LICENSE_SERVER_URL: http://127.0.0.1:9
-      LICENSE_SERVER_SECRET: ci-license-secret-at-least-32-characters
-      LICENSE_PRODUCT: neo-ecommerce-full
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

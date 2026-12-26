@@ -1,100 +1,59 @@
-import { SignJWT, jwtVerify } from 'jose';
+// Asks the license server whether LICENSE_KEY is still good and remembers the
+// answer, so visitors do not wait for it on every request.
+const LICENSE_SERVER_URL = 'https://license-server-phi-eight.vercel.app';
+const LICENSE_PRODUCT = 'neo-ecommerce-full';
+const LICENSE_KEY = process.env.LICENSE_KEY?.trim();
 
-const LICENSE_SERVER_URL = process.env.LICENSE_SERVER_URL || '';
-const LICENSE_KEY = process.env.LICENSE_KEY || '';
-const LICENSE_PRODUCT = process.env.LICENSE_PRODUCT || 'neo-ecommerce-full';
+type Answer = 'yes' | 'no' | 'unreachable';
 
-export const LICENSE_COOKIE_NAME = 'neo_license';
+const MINUTE = 60_000;
+const REMEMBER: Record<Answer, number> = { yes: 60 * MINUTE, no: MINUTE, unreachable: 5 * MINUTE };
+const VISITOR_WAITS = 3_000;
+const SERVER_MAY_TAKE = 15_000;
 
-let warnedNoSecret = false;
+let known: { answer: Answer; until: number } | undefined;
+let asking: Promise<void> | undefined;
 
-// Returns null when the secret is not configured (fail-closed).
-export function getLicenseSecret() {
-  const secret = process.env.LICENSE_SERVER_SECRET;
-  if (!secret) {
-    if (!warnedNoSecret) {
-      console.error('⚠️ LICENSE_SERVER_SECRET is not configured — license tokens cannot be verified.');
-      warnedNoSecret = true;
-    }
-    return null;
-  }
-  return new TextEncoder().encode(secret);
+function remember(answer: Answer) {
+  // After a "no" the site stays closed until the server says "yes".
+  if (answer === 'unreachable' && known?.answer === 'no') answer = 'no';
+  known = { answer, until: Date.now() + REMEMBER[answer] };
 }
 
-// Verify JWT locally — no network call, works in Edge Runtime
-export async function verifyLicenseToken(token: string): Promise<boolean> {
-  const secret = getLicenseSecret();
-  if (!secret) return false;
-  try {
-    const { payload } = await jwtVerify(token, secret);
-    return payload.valid === true;
-  } catch {
-    return false;
-  }
-}
-
-// Signed locally so the middleware can validate a grace period
-// without hitting the license server on every request.
-export async function createGraceToken(hours = 6): Promise<string> {
-  const secret = getLicenseSecret();
-  if (!secret) throw new Error('LICENSE_SERVER_SECRET is not configured');
-  return await new SignJWT({ grace: true })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setIssuedAt()
-    .setExpirationTime(`${hours}h`)
-    .sign(secret);
-}
-
-export async function verifyGraceToken(token: string): Promise<boolean> {
-  const secret = getLicenseSecret();
-  if (!secret) return false;
-  try {
-    const { payload } = await jwtVerify(token, secret);
-    return payload.grace === true;
-  } catch {
-    return false;
-  }
-}
-
-// Fetch fresh validation from license server
-export async function fetchLicenseValidation(): Promise<{
-  valid: boolean;
-  token?: string;
-  grace?: boolean;
-  product?: string;
-}> {
-  // No key configured = license required
-  if (!LICENSE_KEY || !LICENSE_SERVER_URL) {
-    return { valid: false };
-  }
-
+async function askLicenseServer(): Promise<Answer> {
   try {
     const response = await fetch(`${LICENSE_SERVER_URL}/api/validate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        key: LICENSE_KEY,
-        product: LICENSE_PRODUCT
-      }),
-      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({ key: LICENSE_KEY, product: LICENSE_PRODUCT }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(SERVER_MAY_TAKE),
     });
-
-    // Server-side outage (5xx) — grant grace instead of blocking the site.
-    // A 4xx means the key is genuinely invalid/revoked — fail closed.
-    if (response.status >= 500) {
-      return { valid: true, grace: true };
-    }
-
-    const data = await response.json();
-
-    // Verify returned product matches what this project expects
-    if (data.valid && data.product && data.product !== LICENSE_PRODUCT) {
-      return { valid: false };
-    }
-
-    return data;
+    // Only a clear "no" closes the site. An outage must not close a paid one.
+    const { valid } = await response.json();
+    return valid === true ? 'yes' : valid === false && response.status < 500 ? 'no' : 'unreachable';
   } catch {
-    // Server unreachable — grant grace period
-    return { valid: true, grace: true };
+    return 'unreachable';
   }
+}
+
+// `runInBackground` keeps the question alive after the response has been sent.
+export async function isLicensed(runInBackground: (work: Promise<unknown>) => void): Promise<boolean> {
+  if (!LICENSE_KEY) return false;
+
+  if (!known || known.until <= Date.now()) {
+    const question = (asking ??= askLicenseServer().then(remember).finally(() => { asking = undefined; }));
+    runInBackground(question);
+
+    if (!known || known.answer === 'no') {
+      // A visitor waits 3 seconds at most; a later answer still counts.
+      const tooLong = new Promise<void>((done) => setTimeout(() => {
+        if (asking === question) remember('unreachable');
+        done();
+      }, VISITOR_WAITS));
+      await Promise.race([question, tooLong]);
+    }
+  }
+
+  return known?.answer !== 'no';
 }
