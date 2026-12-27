@@ -26,6 +26,8 @@ Email can be disabled at runtime without breaking checkout or administrator assi
 
 The store checks your `LICENSE_KEY` with our license server about once an hour. If the server cannot be reached, the store keeps working. Without a valid key visitors see the page "License Required" instead of the store.
 
+A license covers one domain: the first real one the store runs on, taken from `NEXT_PUBLIC_APP_URL`. Test addresses such as `localhost`, `*.vercel.app` and `*.netlify.app` do not count. Write to support@ownyourwebsite.app to move the license to another domain.
+
 ## Bank-transfer order workflow
 
 - Checkout calculates prices, shipping, taxes and discounts on the server. The accepted total, currency and bank instructions are saved on the order. Later settings changes do not rewrite old payment instructions.

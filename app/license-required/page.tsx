@@ -38,7 +38,7 @@ export default function LicenseRequiredPage() {
           fontSize: '13px',
           color: '#dc2626'
         }}>
-          License key invalid or revoked
+          License key invalid, revoked or used on another domain
         </div>
         {process.env.NEXT_PUBLIC_SUPPORT_EMAIL && (
           <p style={{ marginTop: '24px', fontSize: '13px', color: '#9ca3af' }}>
