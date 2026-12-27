@@ -43,6 +43,7 @@ function startStore(server: () => Promise<Response>, key = "my-key") {
   Object.assign(globalThis, { fetch: (url: string, init: any) => { store.questions.push({ url, ...JSON.parse(init.body) }); return store.server(); } });
   Object.assign(AbortSignal, { timeout: (ms: number) => { store.patience = ms; } });
   process.env.LICENSE_KEY = key;
+  process.env.NEXT_PUBLIC_APP_URL = "https://www.client.test";
   const { isLicensed } = moduleLoader({})("lib/license.ts");
   return store;
 }
@@ -58,7 +59,7 @@ test("without a key the store is closed and nobody is asked", async () => {
 test("a good license is asked about once an hour, and nobody waits for the renewal", async () => {
   const store = startStore(yes);
   assert.equal((await store.visit()).opened, true);
-  assert.deepEqual(store.questions, [{ url: "https://license-server-phi-eight.vercel.app/api/validate", key: "my-key", product: PRODUCT }]);
+  assert.deepEqual(store.questions, [{ url: "https://license-server-phi-eight.vercel.app/api/validate", key: "my-key", product: PRODUCT, domain: "https://www.client.test" }]);
 
   mock.timers.tick(59 * MINUTE);
   await store.visit();

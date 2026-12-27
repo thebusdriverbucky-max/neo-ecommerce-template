@@ -3,6 +3,9 @@
 const LICENSE_SERVER_URL = 'https://license-server-phi-eight.vercel.app';
 const LICENSE_PRODUCT = 'neo-ecommerce-full';
 const LICENSE_KEY = process.env.LICENSE_KEY?.trim();
+// The license belongs to the first real domain. The server decides what counts:
+// localhost, *.vercel.app and other test addresses do not.
+const SITE_ADDRESS = process.env.NEXT_PUBLIC_APP_URL;
 
 type Answer = 'yes' | 'no' | 'unreachable';
 
@@ -25,7 +28,7 @@ async function askLicenseServer(): Promise<Answer> {
     const response = await fetch(`${LICENSE_SERVER_URL}/api/validate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key: LICENSE_KEY, product: LICENSE_PRODUCT }),
+      body: JSON.stringify({ key: LICENSE_KEY, product: LICENSE_PRODUCT, domain: SITE_ADDRESS }),
       cache: 'no-store',
       signal: AbortSignal.timeout(SERVER_MAY_TAKE),
     });
