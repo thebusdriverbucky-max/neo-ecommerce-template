@@ -107,7 +107,7 @@ Editor.
 ## Store settings
 
 Store name, support email and currency are managed in **Admin -> Settings**.
-The old `NEXT_PUBLIC_STORE_NAME`, `STORE_SUPPORT_EMAIL`,
+The old `NEXT_PUBLIC_STORE_NAME`, `STORE_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_EMAIL`,
 `NEXT_PUBLIC_CURRENCY_SYMBOL` and `NEXT_PUBLIC_GA_ID` environment variables are
 not read; you can delete them from your deployment. Emails and prices use the store name from
 Settings and the currency stored on each order. Links inside emails use

@@ -244,18 +244,6 @@
       "providerDocsUrl": "https://upstash.com/docs/redis/overall/getstarted",
       "validation": { "type": "string", "minLength": 1 },
       "defaultAvailable": false
-    },
-    {
-      "name": "NEXT_PUBLIC_SUPPORT_EMAIL",
-      "required": false,
-      "feature": "presentation-fallbacks",
-      "secret": false,
-      "scope": "client",
-      "valueGroup": null,
-      "description": "Optional support address displayed on the license-required page.",
-      "providerDocsUrl": null,
-      "validation": { "type": "email" },
-      "defaultAvailable": true
     }
   ],
   "aliases": [
