@@ -66,7 +66,7 @@ Order placed, payment confirmed, shipped, delivered, cancelled and refunded emai
 
 ## Store settings
 
-Store name, support email and currency are managed in **Admin → Settings**. The old `NEXT_PUBLIC_STORE_NAME`, `STORE_SUPPORT_EMAIL`, `NEXT_PUBLIC_CURRENCY_SYMBOL` and `NEXT_PUBLIC_GA_ID` environment variables are not read; you can delete them from your deployment. Links inside emails and the sitemap in `robots.txt` use `NEXT_PUBLIC_APP_URL`; without it, emails are sent without the "view order" button.
+Store name, support email and currency are managed in **Admin → Settings**. The old `NEXT_PUBLIC_STORE_NAME`, `STORE_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_CURRENCY_SYMBOL` and `NEXT_PUBLIC_GA_ID` environment variables are not read; you can delete them from your deployment. Links inside emails and the sitemap in `robots.txt` use `NEXT_PUBLIC_APP_URL`; without it, emails are sent without the "view order" button.
 
 - **Free-shipping threshold** has three modes: **Disabled** (shipping is always charged), **0** (every order ships free) or **an amount** (orders whose items subtotal before discounts reaches it ship free).
 - **Currency**: changing it relabels existing product prices in the new currency; amounts are **not converted**. Existing orders keep the currency they were placed in.
