@@ -93,7 +93,7 @@ let warned = false;
  * Identifies a visitor for rate limits by IP address. Vercel, Netlify, Coolify
  * and a Cloudflare proxy in front of them are recognised, and there the address
  * is certain. On other hosts it is marked with UNVERIFIED_CLIENT, unless
- * CLIENT_IP_HEADER is set (see README.md). Without any address the visitor is
+ * CLIENT_IP_HEADER is set (see docs/rate-limiting.md). Without any address the visitor is
  * ANONYMOUS_CLIENT.
  */
 export function getTrustedClientIdentifier(request: Request): string {
@@ -104,7 +104,7 @@ export function getTrustedClientIdentifier(request: Request): string {
 
   if (!warned && process.env.NODE_ENV === "production") {
     warned = true;
-    logger.warn("Visitor IP address unknown: all visitors share one rate limit. Set CLIENT_IP_HEADER, see README.md");
+    logger.warn("Visitor IP address unknown: all visitors share one rate limit. Set CLIENT_IP_HEADER, see docs/rate-limiting.md");
   }
   return ANONYMOUS_CLIENT;
 }
