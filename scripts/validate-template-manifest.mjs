@@ -118,7 +118,7 @@ const nonDeploymentGuards = new Set([
   "NETLIFY",
   "COOLIFY_RESOURCE_UUID",
   "BUILD_PLATFORM",
-  // Extras explained in README.md: for a self-managed proxy, and for stores
+  // Extras explained in docs/ (rate-limiting, upgrading): for a self-managed proxy, and for stores
   // that already sign guest order links with a value of their own. The store
   // works without them everywhere, so buyers do not find them among their settings.
   "CLIENT_IP_HEADER",

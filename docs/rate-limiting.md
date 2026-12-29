@@ -14,14 +14,36 @@ The store limits sensitive requests on its own, without any setup:
 | Checkout | 50 per minute per account or email, 20 per 10 minutes per IP address |
 
 A visitor over the limit gets HTTP 429 and can try again when the window ends.
-Visitors are told apart by IP address. This needs no setup: see "Visitor IP
-address" in [README.md](./README.md).
+Visitors are told apart by IP address. This needs no setup, see
+[Visitor IP address](#visitor-ip-address).
 
 Without Upstash each server process counts in its own memory. On a single
 server (Coolify, your own VPS) the limits are exact and start again after a
 restart. On serverless hosting such as Vercel several copies of the app run at
 the same time and count separately, so there the limits are only approximate:
 add the WAF rule below, and Upstash when you need exact numbers.
+
+## Visitor IP address
+
+Registration, sign-in, password reset, the contact form, coupon checks and
+checkout are limited per visitor, and a visitor is recognised by IP address.
+There is nothing to set up:
+
+| Hosting | How the store finds the address |
+| --- | --- |
+| Vercel, Netlify, Coolify, with or without the Cloudflare proxy | In the header that the platform writes itself, so the address is certain. |
+| Your own server or any other platform | In the usual proxy headers, such as `X-Forwarded-For` and `X-Real-IP`. A visitor could make them up, so all visitors together also share one allowance (20 times the limit of one visitor), and the cap on unpaid orders per network is off. |
+
+When these headers hold no address, only the shared allowance applies, and the
+server log says `Visitor IP address unknown` once.
+
+**Optional, for your own server.** To make the address certain there too, set the
+environment variable `CLIENT_IP_HEADER` to the header in which your proxy writes
+it, for example `x-real-ip` for nginx with
+`proxy_set_header X-Real-IP $remote_addr;`. In `x-forwarded-for` the last address
+is used. Name only a header that your proxy sets on **every** request, and keep
+the app's own port closed to the internet. Otherwise a visitor can write that
+header and pretend to be somebody else.
 
 ## On Vercel: one WAF rule
 
@@ -32,9 +54,9 @@ project dashboard:
 2. Create one custom rule named `API burst protection`.
 3. Match requests where the request path starts with `/api/`.
 4. Exclude these paths from the rule:
-   - `/api/stripe/webhooks` — Stripe signatures and the durable event ledger
+   - `/api/stripe/webhooks`: Stripe signatures and the durable event ledger
      protect this endpoint; Stripe retries must remain deliverable.
-   - `/api/cron/reconcile-orders` — this endpoint requires `CRON_SECRET`.
+   - `/api/cron/reconcile-orders`: this endpoint requires `CRON_SECRET`.
 5. Select the **Rate Limit** action.
 6. Use a fixed window of 60 seconds, a limit of 120 requests and the IP counting
    key. Start with **Log** while testing, then change the action to the default
@@ -63,7 +85,7 @@ stop counting.
 
 This cap and the checkout limit per IP address work on Vercel, Netlify and
 Coolify. On your own server they need the optional `CLIENT_IP_HEADER`, see
-"Visitor IP address" in [README.md](./README.md).
+[Visitor IP address](#visitor-ip-address).
 
 ## Optional advanced layer: Upstash Redis
 

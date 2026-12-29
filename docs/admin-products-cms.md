@@ -2,7 +2,7 @@
 
 ## Products
 
-- The product editor calls the authenticated JSON API; product creation is not a server action. Both create and update require ADMIN and use the same [validation schema](../lib/validations.ts:12).
+- The product editor calls the authenticated JSON API; product creation is not a server action. Both create and update require ADMIN and use the same [validation schema](../lib/validations.ts).
 - Required fields remain required. Price must fit the database precision (positive, at most two decimal places). Stock must be a nonnegative database-sized integer. Empty numbers and null are not zero; fractional stock is not truncated.
 - Slugs use lowercase letters, numbers and single hyphens. Image URLs must use HTTP or HTTPS. Up to four nonempty additional image URLs are accepted; blank optional gallery rows are discarded. These are stricter write contracts, including when editing older products.
 - The server uses the store currency on creation. An update preserves the existing currency rather than accepting a client override; store-wide currency changes remain in store settings. Archive restoration now persists the archive flag.
@@ -11,7 +11,7 @@
 
 ## Cloudinary
 
-The existing unsigned-upload model is retained. Configure both public cloud name and public upload preset variables documented in [the environment example](../.env.example:29). Use an image-only **unsigned preset with provider-side size/type restrictions**; browser checks are not an authorization boundary. No Cloudinary API secret belongs in client configuration.
+The existing unsigned-upload model is retained. Configure both public cloud name and public upload preset variables documented in [the environment example](../.env.example). Use an image-only **unsigned preset with provider-side size/type restrictions**; browser checks are not an authorization boundary. No Cloudinary API secret belongs in client configuration.
 
 The widget is not mounted if configuration is missing, cannot be opened before its script loads, and reports script timeout, provider failure and malformed success results. A successful response must be an image with a secure HTTPS URL. Script blockers and actual provider preset permissions still need browser verification. Changing public configuration requires a normal restart/redeployment by the operator.
 
@@ -19,8 +19,8 @@ The widget is not mounted if configuration is missing, cannot be opened before i
 
 All supported routes are listed in [the shared defaults](../lib/cms-defaults.ts): About, Contact, FAQ, Terms, Privacy, Cookies, Careers, Press, Shipping, Support and Legal. Support and Legal previously had bootstrap records but no routes; both now have explicit routes.
 
-- Title, content and visibility come from the matching CMS record via [the shared renderer](../components/shop/dynamic-page-content.tsx:7). HTML is [sanitized](../lib/page-html.ts): formatting, links, pictures, videos and tables stay, while scripts, style sheets, forms and embedded frames are removed. Text line breaks are retained.
-- Hidden records return 404 rather than hardcoded replacement text and are excluded from [the sitemap](../app/sitemap.ts:12). Public CMS reads do not disclose hidden titles/content. Navigation links remain static and may lead to 404 for deliberately hidden pages.
+- Title, content and visibility come from the matching CMS record via [the shared renderer](../components/shop/dynamic-page-content.tsx). HTML is [sanitized](../lib/page-html.ts): formatting, links, pictures, videos and tables stay, while scripts, style sheets, forms and embedded frames are removed. Text line breaks are retained.
+- Hidden records return 404 rather than hardcoded replacement text and are excluded from [the sitemap](../app/sitemap.ts). Public CMS reads do not disclose hidden titles/content. Navigation links remain static and may lead to 404 for deliberately hidden pages.
 - Missing records use the shared starter copy without writing during public requests. Database read failure raises a page error rather than pretending the CMS record is absent.
 - Contact retains its interactive form; contact introduction, email, business hours and response-time copy should be maintained in its CMS content. The previous hardcoded public contact cards were removed. CMS text does **not** configure the email delivery recipient/provider, which remains deployment configuration.
 - Home hero/CTA, store branding, social links and footer copyright remain separate store settings, not content-page records. Their existing public consumers read those settings. Empty branding values retain existing defaults.
@@ -28,7 +28,7 @@ All supported routes are listed in [the shared defaults](../lib/cms-defaults.ts)
 
 ## Bootstrap and customer edits
 
-[Baseline provisioning](../scripts/db-bootstrap.ts:6), already part of the existing deployment build lifecycle, and the optional admin “Add Missing Default Pages” repair action share create-only upserts. All supported records are provisioned automatically. Existing title, content, visibility and settings are not overwritten. No buyer needs to click a seed button.
+[Baseline provisioning](../scripts/db-bootstrap.ts), already part of the existing deployment build lifecycle, and the optional admin “Add Missing Default Pages” repair action share create-only upserts. All supported records are provisioned automatically. Existing title, content, visibility and settings are not overwritten. No buyer needs to click a seed button.
 
 The separate destructive demo reset remains opt-in and is not part of normal provisioning. No migration or data repair is performed by these code changes. An older installation receives missing stored records at its next normal provision/deployment; public starter fallback works before then. Previously overwritten customer text cannot be recovered without a backup.
 

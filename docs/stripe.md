@@ -1,4 +1,4 @@
-# Stripe setup
+# Card payments with Stripe
 
 ## Environments
 
@@ -125,6 +125,12 @@ pending). While the order has not shipped, **Return the items to stock** puts
 the items back; the stock is returned once, even though Stripe also sends
 `refund.created` and `refund.updated` for the same refund. Partial refunds are
 made in the Stripe Dashboard and update the order through the webhook.
+
+## Minimum charge
+
+Stripe refuses card charges below a minimum per currency (for example 0.50 USD
+or 0.30 GBP). Checkout rejects a paid total below that minimum with a clear
+message instead of failing at Stripe. Free orders (total 0) are not affected.
 
 ## Required test scenarios
 
